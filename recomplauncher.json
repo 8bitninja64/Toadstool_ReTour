@@ -9,10 +9,249 @@
       "role": "game",
       "label": "Your copy of Mario Golf: Toadstool Tour for GameCube (USA, GFTE01): its disc image (.iso, .rvz, .gcm, .wia, .ciso, .gcz).",
       "help": "The first start turns the game's code into PC code (a few minutes, once). Everything it needs comes with the game; nothing of the game is downloaded.",
-      "formats": [{ "type": "file", "extensions": ["iso", "rvz", "gcm", "wia", "ciso", "gcz", "nfs"] }]
+      "formats": [{ "type": "file", "extensions": ["iso", "rvz", "gcm", "wia", "ciso", "gcz", "nfs"] }],
+      "check": { "ids": ["GFTE01"] },
+      "dumps": [{ "name": "USA", "size": 1459978240, "crc32": "38a86294" }]
     }
   ],
   "start": { "program": ["ToadstoolReTour.exe", "ToadstoolReTour"], "args": ["--disc", "{input:game}"] },
+  "prepare": {
+    "program": ["ToadstoolReTour.exe", "ToadstoolReTour"],
+    "args": ["--prepare", "--disc", "{input:game}"],
+    "label": "Compiling the game code from your disc",
+    "done": ["{data}/game_code.ready"]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/settings.ini" }]
+    }
+  ],
+  "saves": ["{data}/USA", "{data}/settings.ini"],
+  "folders": {
+    "logs": [{ "path": "{data}/module_build" }],
+    "mods": [{ "path": "{data}/Textures" }],
+    "screenshots": [{ "path": "{data}/Screenshots" }]
+  },
+  "actions": [
+    { "id": "mods", "label": "Open Texture Packs Folder", "help": "Dolphin-format texture packs go anywhere in here (GFTE01 or GFT folders).", "open": "mods" },
+    { "id": "screenshots", "label": "Open Screenshots Folder", "help": "F12 saves a screenshot here.", "open": "screenshots" }
+  ],
+  "groups": [{ "id": "Cheats", "advanced": true }],
+  "settings": [
+    {
+      "id": "fullscreen", "label": "Window", "group": "Display",
+      "help": "Fullscreen fills your screen. Alt+Enter or F11 switches while you play.",
+      "choices": [
+        { "label": "Windowed", "set": { "display/fullscreen": "off" } },
+        { "label": "Fullscreen", "set": { "display/fullscreen": "on" } }
+      ],
+      "defaults": { "display/fullscreen": "off" }
+    },
+    {
+      "id": "widescreen", "label": "Widescreen", "group": "Display",
+      "help": "Wide shows more of the course at the sides. 4:3 is the GameCube's picture.",
+      "choices": [
+        { "label": "Wide", "set": { "display/widescreen": "on" } },
+        { "label": "4:3", "set": { "display/widescreen": "off" } }
+      ],
+      "defaults": { "display/widescreen": "on" }
+    },
+    {
+      "id": "hud", "label": "HUD", "group": "Display",
+      "help": "Where the in-match HUD goes on a wide screen.",
+      "choices": [
+        { "label": "At the edges", "set": { "display/hud": "edges" } },
+        { "label": "Centered (4:3)", "set": { "display/hud": "centered" } },
+        { "label": "Stretched", "set": { "display/hud": "stretched" } }
+      ],
+      "defaults": { "display/hud": "edges" },
+      "when": { "display/widescreen": "on" }
+    },
+    {
+      "id": "fov", "label": "Field of View", "group": "Display",
+      "help": "In matches, in percent of the game's own.",
+      "slider": { "key": "display/fov", "min": 80, "max": 130, "step": 5, "format": "%g" },
+      "defaults": { "display/fov": "100" }
+    },
+    {
+      "id": "vsync", "label": "V-Sync", "group": "Display",
+      "help": "The game paces itself at 60 fps either way; V-Sync can remove tearing.",
+      "choices": [
+        { "label": "Off", "set": { "display/vsync": "off" } },
+        { "label": "On", "set": { "display/vsync": "on" } }
+      ],
+      "defaults": { "display/vsync": "off" }
+    },
+    {
+      "id": "frame_interpolation", "label": "Frame Interpolation", "group": "Display",
+      "help": "Experimental: smoother motion on 120 Hz and faster displays. The game itself still runs at 60.",
+      "choices": [
+        { "label": "Off", "set": { "display/frame_interpolation": "off" } },
+        { "label": "Match the display", "set": { "display/frame_interpolation": "auto" } }
+      ],
+      "defaults": { "display/frame_interpolation": "off" },
+      "advanced": true
+    },
+    {
+      "id": "resolution", "label": "Resolution", "group": "Graphics",
+      "help": "What the game draws at. Higher is sharper and needs a faster graphics card.",
+      "choices": [
+        { "label": "The window's size", "set": { "display/resolution_scale": "0" } },
+        { "label": "720p", "set": { "display/resolution_scale": "1.5" } },
+        { "label": "1080p", "set": { "display/resolution_scale": "2.25" } },
+        { "label": "1440p", "set": { "display/resolution_scale": "3" } },
+        { "label": "4K", "set": { "display/resolution_scale": "4.5" } }
+      ],
+      "defaults": { "display/resolution_scale": "0" }
+    },
+    {
+      "id": "msaa", "label": "Anti-Aliasing", "group": "Graphics",
+      "help": "Smooths jagged edges (MSAA).",
+      "choices": [
+        { "label": "Off", "set": { "display/msaa": "1" } },
+        { "label": "2x", "set": { "display/msaa": "2" } },
+        { "label": "4x", "set": { "display/msaa": "4" } },
+        { "label": "8x", "set": { "display/msaa": "8" } }
+      ],
+      "defaults": { "display/msaa": "4" }
+    },
+    {
+      "id": "anisotropy", "label": "Texture Filtering", "group": "Graphics",
+      "help": "Sharper ground and fairways in the distance (anisotropic filtering).",
+      "choices": [
+        { "label": "Off", "set": { "display/anisotropy": "1" } },
+        { "label": "4x", "set": { "display/anisotropy": "4" } },
+        { "label": "8x", "set": { "display/anisotropy": "8" } },
+        { "label": "16x", "set": { "display/anisotropy": "16" } }
+      ],
+      "defaults": { "display/anisotropy": "16" }
+    },
+    {
+      "id": "texture_packs", "label": "Texture Packs", "group": "Graphics",
+      "help": "Loads Dolphin-format texture packs from the texture packs folder.",
+      "choices": [
+        { "label": "On", "set": { "display/texture_packs": "on" } },
+        { "label": "Off", "set": { "display/texture_packs": "off" } }
+      ],
+      "defaults": { "display/texture_packs": "on" }
+    },
+    {
+      "id": "hq_effects", "label": "Screen Effects", "group": "Graphics",
+      "help": "The game's screen-capture effects at full resolution, or at the GameCube's half resolution.",
+      "choices": [
+        { "label": "Original", "set": { "display/hq_effects": "off" } },
+        { "label": "Full resolution", "set": { "display/hq_effects": "on" } }
+      ],
+      "defaults": { "display/hq_effects": "off" },
+      "advanced": true
+    },
+    {
+      "id": "backend", "label": "Graphics API", "group": "Graphics",
+      "help": "Automatic picks the best one for your PC. Change it only if the game doesn't start or draws wrongly.",
+      "choices": [
+        { "label": "Automatic", "set": { "display/backend": "auto" } },
+        { "label": "Direct3D 12", "set": { "display/backend": "d3d12" } },
+        { "label": "Direct3D 11", "set": { "display/backend": "d3d11" } },
+        { "label": "Vulkan", "set": { "display/backend": "vulkan" } }
+      ],
+      "defaults": { "display/backend": "auto" },
+      "advanced": true
+    },
+    {
+      "id": "skip_logos", "label": "Intro", "group": "Game",
+      "help": "The logos and the intro movie when the game starts.",
+      "choices": [
+        { "label": "Skip", "set": { "game/skip_logos": "on" } },
+        { "label": "Play", "set": { "game/skip_logos": "off" } }
+      ],
+      "defaults": { "game/skip_logos": "on" }
+    },
+    {
+      "id": "unlock_all", "label": "Unlock Everything", "group": "Game",
+      "help": "All tours, modes and characters. The game's autosave keeps them.",
+      "choices": [
+        { "label": "Off", "set": { "game/unlock_all": "off" } },
+        { "label": "On", "set": { "game/unlock_all": "on" } }
+      ],
+      "defaults": { "game/unlock_all": "off" }
+    },
+    {
+      "id": "volume", "label": "Volume", "group": "Audio",
+      "slider": { "key": "audio/volume", "min": 0, "max": 100, "step": 5, "format": "%g" },
+      "defaults": { "audio/volume": "100" }
+    },
+    {
+      "id": "perfect_impact", "label": "Perfect Impact", "group": "Cheats",
+      "help": "Auto shots always hit the perfect impact.",
+      "choices": [
+        { "label": "Off", "set": { "game/perfect_impact": "off" } },
+        { "label": "On", "set": { "game/perfect_impact": "on" } }
+      ],
+      "defaults": { "game/perfect_impact": "off" }
+    },
+    {
+      "id": "infinite_power_shots", "label": "Infinite Power Shots", "group": "Cheats",
+      "choices": [
+        { "label": "Off", "set": { "game/infinite_power_shots": "off" } },
+        { "label": "On", "set": { "game/infinite_power_shots": "on" } }
+      ],
+      "defaults": { "game/infinite_power_shots": "off" }
+    },
+    {
+      "id": "infinite_mulligans", "label": "Infinite Mulligans", "group": "Cheats",
+      "choices": [
+        { "label": "Off", "set": { "game/infinite_mulligans": "off" } },
+        { "label": "On", "set": { "game/infinite_mulligans": "on" } }
+      ],
+      "defaults": { "game/infinite_mulligans": "off" }
+    },
+    {
+      "id": "no_wind", "label": "No Wind", "group": "Cheats",
+      "choices": [
+        { "label": "Off", "set": { "game/no_wind": "off" } },
+        { "label": "On", "set": { "game/no_wind": "on" } }
+      ],
+      "defaults": { "game/no_wind": "off" }
+    },
+    {
+      "id": "fairway_lie", "label": "Fairway Lies", "group": "Cheats",
+      "help": "Rough and bunker lies play like the fairway.",
+      "choices": [
+        { "label": "Off", "set": { "game/fairway_lie": "off" } },
+        { "label": "On", "set": { "game/fairway_lie": "on" } }
+      ],
+      "defaults": { "game/fairway_lie": "off" }
+    },
+    {
+      "id": "z_to_hole", "label": "Hold Z to Sink the Ball", "group": "Cheats",
+      "help": "Hold Z while the ball flies or rolls and it goes in.",
+      "choices": [
+        { "label": "Off", "set": { "game/z_to_hole": "off" } },
+        { "label": "On", "set": { "game/z_to_hole": "on" } }
+      ],
+      "defaults": { "game/z_to_hole": "off" }
+    },
+    {
+      "id": "one_stroke", "label": "One-Stroke Holes", "group": "Cheats",
+      "help": "The stroke count stays at 1: every hole is a hole in one.",
+      "choices": [
+        { "label": "Off", "set": { "game/one_stroke": "off" } },
+        { "label": "On", "set": { "game/one_stroke": "on" } }
+      ],
+      "defaults": { "game/one_stroke": "off" }
+    },
+    {
+      "id": "max_coins", "label": "999 Coins", "group": "Cheats",
+      "help": "Coin Attack: 999 coins collected.",
+      "choices": [
+        { "label": "Off", "set": { "game/max_coins": "off" } },
+        { "label": "On", "set": { "game/max_coins": "on" } }
+      ],
+      "defaults": { "game/max_coins": "off" }
+    }
+  ],
   "system": {
     "windows": { "version": "10" },
     "linux": { "glibc": "2.35" }
