@@ -90,7 +90,7 @@ foreach(_t mgtt_runtime mgtt_gx)
 endforeach()
 add_executable(mgtt src/app/main_window.cpp src/app/overlay.cpp src/app/frame_shot.cpp src/app/update_check.cpp
                     src/app/screenshot.cpp src/app/pad_glyphs.cpp src/app/test_pad.cpp
-                    src/app/discord_presence.cpp)
+                    src/app/discord_presence.cpp src/app/prepare_step.cpp)
 # The version the updater compares with the latest GitHub release (CI passes the release tag).
 # The environment wins over the cache: CI reuses a cached build folder (Linux), whose CMakeCache.txt
 # kept "dev" from an untagged build, so the v0.1.0/v0.1.1 Linux releases called themselves "dev".

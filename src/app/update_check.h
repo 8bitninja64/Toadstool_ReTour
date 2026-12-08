@@ -36,6 +36,9 @@ struct Install {
 };
 
 const char* version();                    // this build's version
+// Started by RecompLauncher (RECOMPLAUNCHER=1): the launcher installs every release, so the game never checks
+// for or installs one itself (F1 > Update says so).
+bool managedByLauncher();
 const char* repository();                 // "owner/name" (MGTT_UPDATE_REPO overrides, for tests)
 void checkStart();                        // background check (ignored while one runs)
 Release checkStatus();

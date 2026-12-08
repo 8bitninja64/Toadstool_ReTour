@@ -8,6 +8,7 @@
 #include "log.h"
 #include "first_start.h"
 #include "update_check.h"
+#include "prepare_step.h"
 #include "frame_shot.h"
 #include "screenshot.h"
 #include "overlay.h"
@@ -27,6 +28,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <commdlg.h>
+#include <shellapi.h>
 #include <psapi.h>
 #else
 #include <sys/wait.h>
@@ -204,6 +206,25 @@ static void auroraLog(AuroraLogLevel level, const char* module, const char* mess
 }
 
 static std::string userDataDir() {
+  // RecompLauncher's data folder for the game ({install}/recompdata): everything goes there when it is set.
+#ifdef _WIN32
+  std::string data;  // UTF-8 (getenv would give the ANSI code page)
+  if (const wchar_t* w = _wgetenv(L"RECOMPLAUNCHER_DATA"); w && *w) {
+    int n = WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr);
+    data.resize(n > 1 ? n - 1 : 0);
+    if (n > 1) WideCharToMultiByte(CP_UTF8, 0, w, -1, data.data(), n, nullptr, nullptr);
+  }
+#else
+  const char* env = getenv("RECOMPLAUNCHER_DATA");
+  const std::string data = env ? env : "";
+#endif
+  if (!data.empty()) {
+    std::string dir = data;
+    while (dir.size() > 1 && (dir.back() == '/' || dir.back() == '\\')) dir.pop_back();
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::u8path(dir), ec);
+    return dir;
+  }
 #ifdef _WIN32
   const char* base = getenv("APPDATA");
   std::string dir = std::string(base ? base : ".") + "/Toadstool ReTour";
@@ -755,8 +776,29 @@ static bool warmShaders(bool precompileOnly) {
 }
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+  // Arguments as UTF-8, like every other path here (a disc image in a folder with non-ASCII characters): the
+  // C runtime's argv is in the ANSI code page.
+  static std::vector<std::string> utf8Args;
+  static std::vector<char*> utf8Argv;
+  int wideCount = 0;
+  if (LPWSTR* wide = CommandLineToArgvW(GetCommandLineW(), &wideCount)) {
+    for (int i = 0; i < wideCount; i++) utf8Args.push_back(narrow(wide[i]));
+    LocalFree(wide);
+    for (std::string& a : utf8Args) utf8Argv.push_back(a.data());
+    utf8Argv.push_back(nullptr);
+    argc = wideCount;
+    argv = utf8Argv.data();
+  }
+#endif
   g_argc = argc;
   g_argv = argv;
+  // --prepare: RecompLauncher's setup step compiles the game code without a window, then quits.
+  if (prepare::requested(argc, argv)) {
+    const int code = prepare::run(argc, argv, userDataDir());
+    fflush(nullptr);
+    std::_Exit(code);
+  }
   update::cleanup();  // the files the last update replaced
   invalidateShaderCachesOnUpdate(userDataDir());
   settings::load(userDataDir() + "/settings.ini");
@@ -791,7 +833,10 @@ int main(int argc, char** argv) {
   config.vsync = st.vsync || getenv("MGTT_VSYNC");  // the game paces itself on the VI retrace
   config.msaa = st.msaa;
   config.maxTextureAnisotropy = (uint16_t)st.anisotropy;
-  config.startFullscreen = st.fullscreen && !precompileOnly;
+  // Started from RecompLauncher's Big Picture mode (a controller on the couch): full screen.
+  const char* launcherMode = getenv("RECOMPLAUNCHER_MODE");
+  const bool bigPicture = launcherMode && !strcmp(launcherMode, "bigpicture");
+  config.startFullscreen = (st.fullscreen || bigPicture) && !precompileOnly;
   if (precompileOnly) config.windowWidth = 640, config.windowHeight = 360;
   config.desiredBackend = backendFromSettings(getenv("MGTT_BACKEND") ? getenv("MGTT_BACKEND") : st.backend);
   config.allowCpuAdapter = getenv("MGTT_CPU_GPU") != nullptr;  // software renderers (lavapipe): tests only
@@ -831,7 +876,7 @@ int main(int argc, char** argv) {
     aurora_shutdown();
     return 0;
   }
-  if (st.updateCheck && !getenv("MGTT_NO_UPDATE_CHECK")) update::checkStart();
+  if (st.updateCheck && !getenv("MGTT_NO_UPDATE_CHECK") && !update::managedByLauncher()) update::checkStart();
   discord::start();  // idle unless discord_presence is on with an application id
   if (getenv("MGTT_TOPMOST")) SDL_SetWindowAlwaysOnTop(aurora_get_window(), true);  // for screenshots
   // Aurora's GX state defaults; the game's own GXInit stream then sets everything it uses.

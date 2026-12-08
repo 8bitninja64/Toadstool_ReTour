@@ -26,9 +26,8 @@ namespace guest {
 
 static bool fileExists(const std::string& p) {
   if (p.empty()) return false;
-  FILE* f = fopen(p.c_str(), "rb");
-  if (f) fclose(f);
-  return f != nullptr;
+  std::error_code ec;  // UTF-8 paths, as everywhere (fopen would take the ANSI code page on Windows)
+  return std::filesystem::is_regular_file(std::filesystem::u8path(p), ec);
 }
 
 static std::string exeDir() {

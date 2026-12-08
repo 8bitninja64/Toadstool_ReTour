@@ -253,6 +253,14 @@ tools/sdkid/layout.py LO HI; tools/sdkid/explore.py START END. Runs are nondeter
   outside what Steam tracks). MGTT_PRESENT_SHOT=<frames> saves the presented (cropped, widescreen) image as
   Screenshots/frame_N.png (one in flight: ~every 3rd frame; shift the start for full coverage). WSL's OpenGL ES path
   garbles menus/gameplay and has no readback: use lavapipe (MGTT_BACKEND=vulkan MGTT_CPU_GPU=1) for Linux pictures.
+- RecompLauncher (2026-12-08; docs github.com/elripalda/RecompLauncher docs/ADD-SUPPORT.md + DEVELOPERS.md):
+  recomplauncher.json ships at the top of both packages (tools/package.ps1, package_linux.sh). RECOMPLAUNCHER_DATA
+  replaces the user folder (main_window.cpp userDataDir); RECOMPLAUNCHER=1 turns the updater off
+  (update::managedByLauncher); RECOMPLAUNCHER_MODE=bigpicture starts full screen. `--prepare --disc <image>`
+  (src/app/prepare_step.cpp) is the windowless setup step: wrong-input game lines, "progress" lines from the
+  make_module scripts' "# step"/"compiled" output, "progress 1 Already built", writes <data>/game_code.ready
+  (prepare.done). Redump USA: disc/6128, 1459978240 bytes, CRC32 38a86294.
+
 ## Status (2026-12-02)
 Intro movies, title, save create/load, menus, tournament, gameplay on hole 1 (Windows; Linux reaches gameplay
 on lavapipe). Gameplay holds 59-60 fps on the dev laptop. Packaged first start compiles from the disc (~6.5 min).

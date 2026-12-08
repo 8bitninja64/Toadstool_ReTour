@@ -347,6 +347,11 @@ bool extract(const fs::path& archive, const fs::path& dir, std::string& error) {
 
 const char* version() { return MGTT_VERSION; }
 
+bool managedByLauncher() {
+  const char* v = getenv("RECOMPLAUNCHER");
+  return v && !strcmp(v, "1");
+}
+
 const char* repository() {
   static const std::string repo = [] {
     const char* r = getenv("MGTT_UPDATE_REPO");
@@ -410,6 +415,7 @@ static Release checkNow() {
 }
 
 void checkStart() {
+  if (managedByLauncher()) return;  // RecompLauncher installs releases
   {
     std::lock_guard lk(g_mutex);
     if (g_release.state == Release::Checking) return;
@@ -565,6 +571,7 @@ static Install installNow(const Release& release) {
 }
 
 void installStart(const Release& release) {
+  if (managedByLauncher()) return;
   {
     std::lock_guard lk(g_mutex);
     if (g_install.state != Install::Idle && g_install.state != Install::Failed) return;
