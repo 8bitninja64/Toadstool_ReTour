@@ -1085,6 +1085,10 @@ void Bridge::draw(const uint8_t* p, uint32_t size) {
         if (x0 <= -0.98f && x1 < 0.9f) edges |= 4;           // left piece
         if (x1 >= 0.98f && x0 > -0.9f) edges |= 8;           // right piece
         if (edges && (m_maskEdges[tex] |= edges) == 15) m_maskTex[tex] = m_frameSerial;
+        // The first iris frame: the left piece comes before the right one, so the signature is not complete yet.
+        // A side piece of a texture that already formed both bands is part of the mask: narrowed, its dark edge
+        // showed as a one-frame strip on the left (pressing A on the leaderboard).
+        if ((edges & 12) && (m_maskEdges[tex] & 3) == 3) stretch = true;
         auto it = m_maskTex.find(tex);
         if (it != m_maskTex.end()) {
           if (m_frameSerial - it->second <= 300) stretch = true;

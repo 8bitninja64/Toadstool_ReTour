@@ -197,6 +197,8 @@ tools/sdkid/layout.py LO HI; tools/sdkid/explore.py START END. Runs are nondeter
   same size as the copy) are stretched (shatter, photo cards at camera cuts, hole-out photo, crossfades); in such
   frames full-screen 2D stretches too (m_frameCapture). Star iris: a compare-off texture forming top + bottom
   bands and left + right pieces in one frame is latched in m_maskTex (300 frames) and its draws stretch.
+  A side piece of a texture that already formed both bands stretches at once (first iris frame: left piece
+  before right; narrowed it flashed a dark strip on the left at the leaderboard A press).
   MGTT_WS_CAPTURE=0 disables the capture rule (A/B).
 - BP 0xFE masks the next BP write (GXSetCoPlanar sets GEN_MODE bit 19 that way): the bridge's m_bpShadow/m_genMode
   etc. hold the merged value. Z freeze (GEN_MODE bit 19): Bridge::zfreezePlane takes the depth plane of each
