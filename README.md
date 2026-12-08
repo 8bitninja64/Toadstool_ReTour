@@ -1,5 +1,7 @@
 # Toadstool ReTour
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 Work-in-progress native PC port of **Mario Golf: Toadstool Tour** (GameCube, USA, GFTE01) by static
 recompilation. You supply your own disc image; the game code is recompiled from it on your PC.
 This repository contains no game code or data.
@@ -39,8 +41,11 @@ Steam Deck in Game Mode, add `ToadstoolReTour` as a non-Steam game (no Proton). 
 F1 > Update downloads it, checks its SHA-256 against GitHub's, installs it in place and restarts; settings, saves
 and the compiled game code stay. Unzipping a newer release over the old one works too.
 
-[RecompLauncher](https://recomplauncher.com) can install and start the game from this repository
-(`recomplauncher.json`).
+[RecompLauncher](https://recomplauncher.com) installs, sets up and starts the game (`recomplauncher.json`, in every
+release): pick your disc image there, and its setup step compiles the game code without a window
+(`ToadstoolReTour --prepare --disc <image>`). Started from the launcher, the game keeps everything (settings, saves,
+caches, the compiled game code) in the launcher's data folder for it (`recompdata` in the game's folder) and leaves
+updates to the launcher; F1 > Update says so.
 
 ## Playing
 - **F1** (or Esc, Z+Start on a GameCube pad, Back/View on a PC pad): settings menu, pauses the game.
