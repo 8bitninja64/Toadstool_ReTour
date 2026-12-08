@@ -17,6 +17,7 @@
 #include <ctime>
 #include <filesystem>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 
@@ -28,6 +29,7 @@ std::chrono::steady_clock::time_point g_requestedAt;
 std::mutex g_doneMutex;
 std::string g_done;  // the notice for a finished (or failed) save, shown by the main thread
 std::atomic_int g_saving{0};
+std::string g_tag;  // a presentShot frame: the file name
 
 bool writePng(const std::filesystem::path& path, const uint8_t* rgba, uint32_t w, uint32_t h) {
 #ifdef _WIN32
@@ -77,6 +79,25 @@ void request() {
   aurora_request_screenshot();
 }
 
+void presentShot(unsigned long long frame) {
+  static std::set<unsigned long long> wanted = [] {
+    std::set<unsigned long long> s;
+    const char* env = getenv("MGTT_PRESENT_SHOT");
+    for (const char* q = env; q && *q; q = strchr(q, ',') ? strchr(q, ',') + 1 : nullptr) {
+      unsigned long long a = 0, b = 0, step = 1;
+      const int n = sscanf(q, "%llu-%llu/%llu", &a, &b, &step);
+      if (n >= 2)
+        for (unsigned long long f = a; f <= b; f += step ? step : 1) s.insert(f);
+      else if (n == 1)
+        s.insert(a);
+    }
+    return s;
+  }();
+  if (wanted.empty() || !wanted.count(frame) || g_requested) return;
+  request();
+  if (g_requested) g_tag = "frame_" + std::to_string(frame);
+}
+
 void poll() {
   {
     std::lock_guard lock(g_doneMutex);
@@ -111,7 +132,8 @@ void poll() {
   }
   namespace fs = std::filesystem;
   const fs::path dir = fs::u8path(overlay::screenshotFolder());
-  std::string name = "ToadstoolReTour_" + timestamp();
+  std::string name = g_tag.empty() ? "ToadstoolReTour_" + timestamp() : g_tag;
+  g_tag.clear();
   std::error_code ec;
   fs::create_directories(dir, ec);
   fs::path path = dir / fs::u8path(name + ".png");

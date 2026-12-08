@@ -33,6 +33,10 @@ jobs:
       - name: Package
         shell: pwsh
         run: powershell -ExecutionPolicy Bypass -File tools/package.ps1 -Zip
+      - name: Check the version in the program
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: python -c "import sys; sys.exit(sys.argv[2].encode() not in open(sys.argv[1], 'rb').read())" build/windows-clang/ToadstoolReTour.exe $env:MGTT_VERSION
       - uses: actions/upload-artifact@v5
         with:
           name: ToadstoolReTour-windows-x64-${{ matrix.os }}
@@ -84,6 +88,10 @@ jobs:
           mkdir -p "$HOME/zig" && tar -C "$HOME/zig" -xJf zig.tar.xz && rm zig.tar.xz
       - name: Package
         run: MGTT_MAX_GLIBC=2.35 sh tools/package_linux.sh build/linux-release
+      # A release must know its own version (the updater compares it with the latest release).
+      - name: Check the version in the program
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: grep -aq "$MGTT_VERSION" build/linux-release/ToadstoolReTour || { echo "the program does not carry $MGTT_VERSION"; exit 1; }
       - uses: actions/upload-artifact@v5
         with:
           name: ToadstoolReTour-linux-x64

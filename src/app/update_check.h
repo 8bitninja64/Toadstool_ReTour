@@ -49,6 +49,9 @@ Install installStatus();
 // comes from the settings, which the player may have just changed); the caller then quits. Used
 // after an installed update and after choosing another disc.
 bool restart(int argc, char** argv);
+// Linux: called last in main, after the window, audio and GPU are shut down: replaces this process with
+// the program restart() prepared (no-op otherwise, and on Windows).
+void execPendingRestart();
 // At startup: removes the files the last install replaced.
 void cleanup();
 // Opens a web page in the system's browser.

@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -56,6 +57,7 @@ constexpr const char* kPackage = "ToadstoolReTour-linux-x64.tar.xz";
 constexpr const char* kExe = "ToadstoolReTour";
 #endif
 constexpr const char* kBackup = ".old-update";
+std::vector<std::string> g_restartArgs;  // Linux: the restart waiting for the shutdown (restart)
 
 fs::path exeDir() {
 #ifdef _WIN32
@@ -603,25 +605,31 @@ bool restart(int argc, char** argv) {
   CloseHandle(pi.hProcess);
   return true;
 #else
-  std::string path = exe.string();
-  std::vector<char*> args;  // made before fork: the child only execs
-  args.push_back(const_cast<char*>(path.c_str()));
+  // Linux: the program replaces itself (execv) once it has shut down (execPendingRestart). A forked
+  // copy raced this process for the window and GPU (EGL_BAD_MATCH) and, detached, fell outside what
+  // Steam tracks on a Steam Deck; the same process keeps its place.
+  g_restartArgs.clear();
+  g_restartArgs.push_back(exe.string());
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--disc")) {  // the disc comes from the settings (it may have changed)
       i++;
       continue;
     }
-    args.push_back(argv[i]);
+    g_restartArgs.push_back(argv[i]);
   }
+  return access(g_restartArgs[0].c_str(), X_OK) == 0;
+#endif
+}
+
+void execPendingRestart() {
+#ifndef _WIN32
+  if (g_restartArgs.empty()) return;
+  std::vector<char*> args;
+  for (std::string& a : g_restartArgs) args.push_back(a.data());
   args.push_back(nullptr);
-  pid_t pid = fork();
-  if (pid == 0) {
-    setsid();
-    usleep(500000);  // let this process release the window and audio device first
-    execv(path.c_str(), args.data());
-    _exit(127);
-  }
-  return pid > 0;
+  fflush(nullptr);
+  execv(args[0], args.data());
+  LOG_ERROR("could not start the game again (%s): start it yourself", strerror(errno));
 #endif
 }
 

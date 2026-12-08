@@ -28,7 +28,7 @@ $psi.UseShellExecute = $false; $psi.RedirectStandardError = $true; $psi.Redirect
 $psi.EnvironmentVariables["APPDATA"] = "$root\appdata"
 $psi.EnvironmentVariables["MGTT_INPUT"] = $Keys
 $psi.EnvironmentVariables["MGTT_SHOT"] = $Shots
-$psi.EnvironmentVariables["MGTT_SET"] = "window_width=960;window_height=540;update_check=off;msaa=1" + $(if ($Set) { ";" + ($Set -replace ",", ";") } else { "" })
+$psi.EnvironmentVariables["MGTT_SET"] = "window_width=960;window_height=540;fullscreen=off;update_check=off;msaa=1" + $(if ($Set) { ";" + ($Set -replace ",", ";") } else { "" })
 foreach ($kv in ($Env -split ";" | Where-Object { $_ })) { $k, $v = $kv -split "=", 2; $psi.EnvironmentVariables[$k] = $v }
 # Keep the display on during the run: with the display asleep the presentation is throttled (~20 fps)
 # and every timing is off. Per-process request, no setting changes.

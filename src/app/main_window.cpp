@@ -991,6 +991,7 @@ int main(int argc, char** argv) {
           else frameshot::captureSub(frameId, j);
         }
         frameshot::poll();
+        if (haveFrame && !holding && last) screenshot::presentShot(frameId);
         screenshot::poll();
         overlay::draw(fps, consumedFrames);
         // Once the FIFO is processed Aurora holds its own copies of everything it read from
@@ -1139,6 +1140,7 @@ int main(int argc, char** argv) {
   closeAudio();
   aurora_shutdown();
   discord::shutdown();
+  update::execPendingRestart();
   // The game's threads are still running: returning would destroy the runtime's globals (the guest
   // thread list ...) under them, and a thread that then looks itself up aborts the process.
   fflush(nullptr);

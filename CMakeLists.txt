@@ -92,11 +92,12 @@ add_executable(mgtt src/app/main_window.cpp src/app/overlay.cpp src/app/frame_sh
                     src/app/screenshot.cpp src/app/pad_glyphs.cpp src/app/test_pad.cpp
                     src/app/discord_presence.cpp)
 # The version the updater compares with the latest GitHub release (CI passes the release tag).
-set(_mgtt_version "dev")
+# The environment wins over the cache: CI reuses a cached build folder (Linux), whose CMakeCache.txt
+# kept "dev" from an untagged build, so the v0.1.0/v0.1.1 Linux releases called themselves "dev".
+set(MGTT_VERSION "dev" CACHE STRING "Version of this build (a release tag such as v1.0)")
 if (DEFINED ENV{MGTT_VERSION} AND NOT "$ENV{MGTT_VERSION}" STREQUAL "")
-  set(_mgtt_version "$ENV{MGTT_VERSION}")
+  set(MGTT_VERSION "$ENV{MGTT_VERSION}" CACHE STRING "Version of this build (a release tag such as v1.0)" FORCE)
 endif()
-set(MGTT_VERSION "${_mgtt_version}" CACHE STRING "Version of this build (a release tag such as v1.0)")
 target_compile_definitions(mgtt PRIVATE MGTT_VERSION="${MGTT_VERSION}")
 # nlohmann/json (MIT) for the GitHub API answer: the official single header, checksum pinned.
 set(MGTT_JSON_DIR "${CMAKE_BINARY_DIR}/_deps/nlohmann_json/include")

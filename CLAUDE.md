@@ -244,6 +244,13 @@ tools/sdkid/layout.py LO HI; tools/sdkid/explore.py START END. Runs are nondeter
   ToadstoolReTour.exe (only your own PIDs) and check `git -C extern/aurora diff` for someone else's temporary edits
   before building or saving a patch. The "queue_top: queue empty" OSPanic is pre-existing and still open.
 
+- Version/update (2026-12-08): MGTT_VERSION from the environment overrides the CMake cache (CI's Linux build reuses a
+  cached build dir; v0.1.0/v0.1.1 Linux called themselves "dev", so they kept offering the same update). Tagged CI builds
+  check the version string is in the program. Linux restart after an update / disc change is an execv in place at the
+  end of main (update::execPendingRestart), not a forked detached copy (raced the old process for the GPU: EGL_BAD_MATCH;
+  outside what Steam tracks). MGTT_PRESENT_SHOT=<frames> saves the presented (cropped, widescreen) image as
+  Screenshots/frame_N.png (one in flight: ~every 3rd frame; shift the start for full coverage). WSL's OpenGL ES path
+  garbles menus/gameplay and has no readback: use lavapipe (MGTT_BACKEND=vulkan MGTT_CPU_GPU=1) for Linux pictures.
 ## Status (2026-12-02)
 Intro movies, title, save create/load, menus, tournament, gameplay on hole 1 (Windows; Linux reaches gameplay
 on lavapipe). Gameplay holds 59-60 fps on the dev laptop. Packaged first start compiles from the disc (~6.5 min).
