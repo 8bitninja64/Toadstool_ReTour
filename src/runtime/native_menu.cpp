@@ -623,6 +623,22 @@ void hostRan(Host host, bool idle) {
 
 // Once per game frame on a host screen: input while open, else the X prompt (when the host is idle).
 
+// The left stick works like the control pad: a direction counts as held past 48 of the stick's ~100 range and
+// until it drops below 32 again (no flicker at the edge). Held directions repeat like held pad buttons.
+uint16_t stickButtons(int port, const padinput::Pad& p) {
+  static uint16_t held[padinput::kPorts] = {};
+  uint16_t out = 0;
+  auto axis = [&](int v, uint16_t neg, uint16_t pos) {
+    const uint16_t was = held[port] & (neg | pos);
+    if (v >= 48 || (v > 32 && (was & pos))) out |= pos;
+    if (v <= -48 || (v < -32 && (was & neg))) out |= neg;
+  };
+  axis(p.stickX, kLeft, kRight);
+  axis(p.stickY, kDown, kUp);  // GameCube stick: +y is up
+  held[port] = out;
+  return out;
+}
+
 void hostTick(guest::Ctx& c) {
   static const bool log = getenv("MGTT_NATIVE_MENU_LOG") != nullptr;
   if (log && g_frame % 10 == 0) LOG_INFO("native menu: frame %u text pool free %u", g_frame, textPoolFree());
@@ -637,7 +653,7 @@ void hostTick(guest::Ctx& c) {
   padinput::Pad pads[padinput::kPorts];
   padinput::menuPads(pads);
   uint16_t buttons = 0;
-  for (const padinput::Pad& p : pads) buttons |= p.button;
+  for (int k = 0; k < padinput::kPorts; k++) buttons |= pads[k].button | stickButtons(k, pads[k]);
   const uint16_t pressed = buttons & ~g_prevButtons;
   g_prevButtons = buttons;
   if (g_open) {
