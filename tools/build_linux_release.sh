@@ -51,12 +51,14 @@ for patch in patches/aurora/*.patch; do
   git -C extern/aurora apply --ignore-whitespace --reverse --check "$src/$patch" 2>/dev/null && continue
   git -C extern/aurora apply --ignore-whitespace "$src/$patch"
 done
+# No precompiled headers: CI restores this build folder into a newer ubuntu:22.04 image, and a PCH built
+# against older system headers fails ("has been modified since the precompiled header was built").
 cmake -S "$src" -B "$bdir" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DMGTT_GEN_DIR=/nonexistent \
   -DAURORA_DAWN_PROVIDER=vendor -DAURORA_SDL3_PROVIDER=vendor \
   -DCMAKE_DISABLE_FIND_PACKAGE_PNG=ON \
   -DCMAKE_DISABLE_FIND_PACKAGE_Freetype=ON -DCMAKE_DISABLE_FIND_PACKAGE_zstd=ON \
   -DCMAKE_DISABLE_FIND_PACKAGE_SQLite3=ON -DCMAKE_DISABLE_FIND_PACKAGE_absl=ON \
-  -DCMAKE_DISABLE_FIND_PACKAGE_fmt=ON
+  -DCMAKE_DISABLE_FIND_PACKAGE_fmt=ON -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON
 cmake --build "$bdir" --target mgtt
 echo "built $bdir/ToadstoolReTour"
