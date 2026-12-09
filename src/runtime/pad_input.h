@@ -20,6 +20,12 @@ void publish(const Pad pads[kPorts]);
 // Guest side: current state, with scripted input (MGTT_INPUT) applied on top.
 void read(Pad pads[kPorts]);
 
+// Native in-game menu (Recomp Options): while captured the game sees no buttons (and keeps seeing none until
+// all are released after the capture ends); menuPads gives the menu the pads of the last game read.
+void setMenuCapture(bool on);
+bool menuCapture();
+void menuPads(Pad pads[kPorts]);
+
 // Rumble requests from the guest; the host applies them (PAD_MOTOR_STOP/RUMBLE/STOP_HARD).
 void setMotor(int port, uint32_t cmd);
 bool takeMotor(int port, uint32_t* cmd);  // true if changed since last call

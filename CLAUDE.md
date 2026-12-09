@@ -261,6 +261,17 @@ tools/sdkid/layout.py LO HI; tools/sdkid/explore.py START END. Runs are nondeter
   make_module scripts' "# step"/"compiled" output, "progress 1 Already built", writes <data>/game_code.ready
   (prepare.done). Redump USA: disc/6128, 1459978240 bytes, CRC32 38a86294.
 
+- Native "Recomp Options" (2026-12-09, branch native-recomp-options; src/runtime/native_menu.cpp, hooks.txt): X on
+  the Options screen (B/U/C 0x8043235C) and on the match pause menu (C/L/V 0x80475504) opens a page made of the
+  game's own windows (message bank 48 in reserved memory; CreateWindow 80024E04, SetMessage 80024CFC, UpdateWindows
+  80024698, sound 800035EC; text codes 0x08 c colour, 0x07 d scale, 0x01 newline, 0x0A A / 0x0B B / 0x0E X / 0x12 pad).
+  Pages Display, Graphics, Picture, Game, Cheats, Audio (+ Reset to Defaults); rows are a view over settings::Settings,
+  apply/save on the window thread (nativemenu::takePending in main_window). Window work runs in the 0x80018ED0
+  pre-hook. In-match text budgets: 832 text nodes (+256 from reserved memory: TextPoolInit/TextNodeFree) and a
+  288-byte heap-3 buffer per node (TextBufferAlloc moves it to heap 0 when heap 3 is full; the game's allocator
+  otherwise sleeps forever). Per-module hooks: `?BUC:0xADDR = Name` (recomp.py). MGTT_NATIVE_MENU_LOG=1 logs
+  typing, pool and heaps. The F1 menu stays the full fallback (remapping, updater).
+
 ## Status (2026-12-02)
 Intro movies, title, save create/load, menus, tournament, gameplay on hole 1 (Windows; Linux reaches gameplay
 on lavapipe). Gameplay holds 59-60 fps on the dev laptop. Packaged first start compiles from the disc (~6.5 min).

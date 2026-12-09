@@ -46,6 +46,7 @@ set(MGTT_RUNTIME_SOURCES
   src/runtime/log.cpp
   src/runtime/memory.cpp
   src/runtime/module_loader.cpp
+  src/runtime/native_menu.cpp
   src/runtime/pad_input.cpp
   src/runtime/sched.cpp
   src/runtime/settings.cpp

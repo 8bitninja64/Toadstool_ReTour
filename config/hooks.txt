@@ -76,6 +76,15 @@ CARDSetStatusAsync
 !0x8001EBAC = WideScreenPoint
 # Field of view (src/runtime/hle_widescreen.cpp): the main camera's fovY scaled just before CameraApply builds its projection
 ?0x800179F0 = CameraFov
+# Native "Recomp Options" (src/runtime/native_menu.cpp): X on the Options screen (B/U/C screen 11) and on the match
+# pause menu (C/L/V); the page runs in the frame function. The text hooks let the game's windows hold a whole page in
+# a match: 256 more text nodes, and text buffers from heap 0 when heap 3 is full (it would wait forever).
+?BUC:0x8043235C = NativeOptions
+?CLV:0x80475504 = NativePause
+?0x80018ED0 = NativeMenuFrame
+!0x800237B0 = TextPoolInit
+?0x80023740 = TextNodeFree
+?0x8001A628 = TextBufferAlloc
 # Frame queue (src/runtime/game_options.cpp): queue_top of the game's 8-slot display queues, without the
 # OSPanic on an empty queue a seconds-long render stall (first-time shader compiles) could reach.
 0x800203F0 = FrameQueueTop

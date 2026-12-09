@@ -49,6 +49,9 @@ updates to the launcher; F1 > Update says so.
 
 ## Playing
 - **F1** (or Esc, Z+Start on a GameCube pad, Back/View on a PC pad): settings menu, pauses the game.
+- **Recomp Options** in the game itself: press X on the Options screen (main menu > Options) or on the pause menu
+  in a match. Display, graphics, picture, game, cheat and audio settings in the game's own windows; changes apply
+  at once and are saved (rows that need a restart say so). Button mapping and updates are in F1.
   Display (widescreen and field of view, ultrawide menu limit, resolution and supersampling, anti-aliasing, anisotropic filtering and mip bias,
   sharpening, colour and colour-blind filters, texture packs, experimental frame interpolation for 120/240 Hz displays), Game (skip intro, fast-forward, Discord status), Cheats (unlock everything, perfect Auto impact, infinite power
   shots and mulligans, no wind, fairway lies, hold Z to sink the ball, one-stroke holes, 999 coins), Audio, Controls (keyboard rebinding, gamepad remapping, button prompts), Disc, Update.

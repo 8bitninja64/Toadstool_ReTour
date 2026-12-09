@@ -12,6 +12,7 @@
 #include "frame_shot.h"
 #include "screenshot.h"
 #include "overlay.h"
+#include "native_menu.h"
 #include "pad_glyphs.h"
 #include "discord_presence.h"
 #include "test_pad.h"
@@ -1039,6 +1040,15 @@ int main(int argc, char** argv) {
         if (haveFrame && !holding && last) screenshot::presentShot(frameId);
         screenshot::poll();
         overlay::draw(fps, consumedFrames);
+        // Changes made in the game's own Options screen (Recomp Options): applied here like the F1 menu's.
+        if (uint32_t todo = nativemenu::takePending()) {
+          const settings::Settings& st = settings::get();
+          if (todo & nativemenu::kApplyFullscreen) VISetWindowFullscreen(st.fullscreen);
+          if (todo & nativemenu::kApplyDisplay) applyDisplay();
+          else if (todo & nativemenu::kApplyGraphics) applyGraphics();
+          if (todo & nativemenu::kApplyVolume) setVolume(st.mute ? 0.0f : st.volume / 100.0f);
+          if (todo & nativemenu::kSave) settings::save();
+        }
         // Once the FIFO is processed Aurora holds its own copies of everything it read from
         // guest memory: let the game build its next frame while this one is presented.
         aurora::gx::fifo::drain();

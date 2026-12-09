@@ -913,6 +913,16 @@ def main():
     hooks = load_hooks(sys.argv[4])
     outdir = sys.argv[5]
     images = load_overlays(sys.argv[6], sys.argv[7]) if len(sys.argv) > 7 else []
+    # 'TAG:' before the address ('?BUC:0x8043235C = X') hooks a function of that code module, not main.dol.
+    def module_of(h):
+        name = h.partition('=')[0].strip().lstrip('?!').strip()
+        return name.split(':')[0] if ':' in name else ''
+    module_hooks = {}
+    for h in hooks:
+        tag = module_of(h)
+        if tag:
+            module_hooks.setdefault(tag, []).append(h.replace(tag + ':', '', 1))
+    hooks = [h for h in hooks if not module_of(h)]
     gen = Gen(dol, analysis, symbols, hooks)
     gen.dol_hash = dol_hash(sys.argv[1])
     gen.report('main.dol')
@@ -928,13 +938,16 @@ def main():
             raise SystemExit(f'{img.tag}: {len(missed)} relocated instructions outside recovered functions, '
                              f'first {missed[0]:#x}')
         tag = img.tag
-        g = Gen(img, {'functions': funcs, 'jump_tables': {str(k): v for k, v in an.tables.items()}}, {}, [],
+        g = Gen(img, {'functions': funcs, 'jump_tables': {str(k): v for k, v in an.tables.items()}}, {},
+                module_hooks.pop(img.tag, []),
                 prefix=(f'f_{tag}_' if img.fixed else f'm_{tag}_'),
                 externals=externals if img.fixed else {**externals, **fixed_names})
         if img.fixed and tag == 'CLV':
             fixed_names = {a: g.fname(a) for a in g.starts}
         overlays.append((img, g))
         g.report(f'{tag} ({"fixed" if img.fixed else "reloc"}, id {img.fid:#x})')
+    if module_hooks:
+        raise SystemExit(f'hooks for unknown code modules: {sorted(module_hooks)}')
     write_all(outdir, gen, overlays)
 
 

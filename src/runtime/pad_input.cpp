@@ -110,7 +110,7 @@ void publish(const Pad pads[kPorts]) {
 // retraces, so a slow frame does not shift the later input against the game (reproducible test runs).
 static const bool g_readClock = getenv("MGTT_INPUT_CLOCK") && !strcmp(getenv("MGTT_INPUT_CLOCK"), "reads");
 
-void read(Pad pads[kPorts]) {
+static void readRaw(Pad pads[kPorts]) {
   {
     std::lock_guard lk(g_mutex);
     if (!g_scriptLoaded) loadScript();
@@ -147,6 +147,32 @@ void read(Pad pads[kPorts]) {
     }
   }
 }
+
+// The native Recomp Options page (native_menu.cpp) reads the pads itself while it is open; the game then sees
+// none, and none until every button that was down when it closed is let go (B that closed the page must not
+// also leave the game's Options screen).
+static std::atomic<bool> g_menuCapture{false};
+static bool g_menuHold = false;
+static Pad g_menuPads[kPorts];
+
+void read(Pad pads[kPorts]) {
+  readRaw(pads);
+  memcpy(g_menuPads, pads, sizeof(g_menuPads));
+  bool anyDown = false;
+  for (int p = 0; p < kPorts; p++) anyDown |= (pads[p].button & 0x1F7F) != 0;
+  if (g_menuCapture.load()) g_menuHold = true;
+  else if (g_menuHold && !anyDown) g_menuHold = false;
+  if (g_menuHold)
+    for (int p = 0; p < kPorts; p++) {
+      pads[p].button &= 0x0080;  // keep the "origin" bit only
+      pads[p].stickX = pads[p].stickY = pads[p].substickX = pads[p].substickY = 0;
+      pads[p].triggerL = pads[p].triggerR = pads[p].analogA = pads[p].analogB = 0;
+    }
+}
+
+void setMenuCapture(bool on) { g_menuCapture.store(on); }
+bool menuCapture() { return g_menuCapture.load(); }
+void menuPads(Pad pads[kPorts]) { memcpy(pads, g_menuPads, sizeof(g_menuPads)); }
 
 void setMotor(int port, uint32_t cmd) {
   if (port < 0 || port >= kPorts) return;

@@ -5,10 +5,11 @@
 
 namespace guest {
 
-// Guest memory below the FST owned by the runtime (two OSContexts + the idle thread's 64 KB stack).
+// Guest memory below the FST owned by the runtime (two OSContexts, the idle thread's 64 KB stack and the
+// native Recomp Options page's message strings and 256 extra window-text nodes, native_menu.cpp).
 // Mario Golf starts r1 at 0x817CC000 and OSInit puts ArenaLo at _stack_addr = 0x817DC000
 // (retail BI2 debug flag < 2), so this must stay between _stack_addr and the FST (0x817F9540).
-constexpr uint32_t kReservedSize = 0x11000;
+constexpr uint32_t kReservedSize = 0x19000;
 
 struct BootInfo {
   uint32_t entry = 0;
