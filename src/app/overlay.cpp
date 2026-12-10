@@ -405,17 +405,22 @@ void applyGraphics() {
   if (g_actions.applyGraphics) g_actions.applyGraphics();
 }
 
-std::string screenshotDir() {
+// A folder in the user data folder (next to settings.ini: %APPDATA%\Toadstool ReTour, or RecompLauncher's
+// folder for the game when it started the game).
+std::string userSubDir(const char* name) {
   std::string dir = settings::path();
   size_t slash = dir.find_last_of("/\\");
   dir = slash == std::string::npos ? std::string(".") : dir.substr(0, slash);
-  dir += "/Screenshots";
+  dir += "/";
+  dir += name;
 #ifdef _WIN32
   for (char& c : dir)
     if (c == '/') c = '\\';  // one separator style in the path shown to the player
 #endif
   return dir;
 }
+
+std::string screenshotDir() { return userSubDir("Screenshots"); }
 
 bool drawDisplay(settings::Settings& st) {
   bool changed = false;
@@ -566,8 +571,12 @@ bool drawDisplay(settings::Settings& st) {
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("The game's screen-capture effects (such as the glass-shatter camera change) use the\n"
                       "full picture instead of the original half-resolution copy. Applies immediately.");
-  changed |= ImGui::Checkbox("Load texture packs (Textures folder)", &st.texturePacks);
+  changed |= ImGui::Checkbox("Load texture packs (mods folder)", &st.texturePacks);
   nextStartNote();
+  if (ImGui::Button("Open mods folder")) update::openFolder(update::modsFolder());
+  if (ImGui::IsItemHovered())
+    ImGui::SetTooltip("Put texture packs here (Dolphin layouts such as GFTE01/... or GFT/... work as they are):\n%s",
+                      update::modsFolder().c_str());
   changed |= ImGui::Checkbox("Dump textures (for pack makers)", &st.dumpTextures);
   nextStartNote();
 
@@ -655,6 +664,7 @@ bool drawDisplay(settings::Settings& st) {
   subHeader("Screenshots");
   ImGui::TextDisabled("F12 saves the game image at its rendered resolution (without this menu) to:");
   ImGui::TextWrapped("%s", screenshotDir().c_str());
+  if (ImGui::Button("Open Screenshots folder")) update::openFolder(screenshotDir());
   return changed;
 }
 

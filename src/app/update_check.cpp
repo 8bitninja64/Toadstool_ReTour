@@ -27,6 +27,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <objbase.h>
 #include <shellapi.h>
 #include <winhttp.h>
 #else
@@ -672,6 +673,28 @@ void openPage(const std::string& url) {
   pid_t pid = fork();
   if (pid == 0) {
     execlp("xdg-open", "xdg-open", url.c_str(), (char*)nullptr);
+    _exit(127);
+  }
+#endif
+}
+
+std::string modsFolder() { return utf8(exeDir() / "mods"); }
+
+void openFolder(const std::string& path) {
+  std::error_code ec;
+  const fs::path dir = fs::u8path(path);
+  fs::create_directories(dir, ec);
+#ifdef _WIN32
+  // ShellExecute may need COM on this thread (shell extensions); harmless if it is already initialized.
+  const HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+  const INT_PTR r = (INT_PTR)ShellExecuteW(nullptr, L"open", dir.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+  if (SUCCEEDED(co)) CoUninitialize();
+  LOG_INFO("open folder %s: %s (%lld)", path.c_str(), r > 32 ? "ok" : "failed", (long long)r);
+#else
+  const std::string native = dir.string();
+  pid_t pid = fork();
+  if (pid == 0) {
+    execlp("xdg-open", "xdg-open", native.c_str(), (char*)nullptr);
     _exit(127);
   }
 #endif

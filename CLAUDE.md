@@ -270,7 +270,9 @@ tools/sdkid/layout.py LO HI; tools/sdkid/explore.py START END. Runs are nondeter
   pre-hook. In-match text budgets: 832 text nodes (+256 from reserved memory: TextPoolInit/TextNodeFree) and a
   288-byte heap-3 buffer per node (TextBufferAlloc moves it to heap 0 when heap 3 is full; the game's allocator
   otherwise sleeps forever). Per-module hooks: `?BUC:0xADDR = Name` (recomp.py). MGTT_NATIVE_MENU_LOG=1 logs
-  typing, pool and heaps. The F1 menu stays the full fallback (remapping, updater).
+  typing, pool and heaps. Action rows (step null) send their Apply bit on A (Open Mods Folder -> kOpenMods). The F1 menu stays the full fallback (remapping, updater).
+- Texture packs (2026-12-10, issue 1): <program folder>/mods (update::modsFolder), loaded after the old
+  <user data>/Textures; update::openFolder opens a folder (F1 > Display button, Recomp Options row).
 
 ## Status (2026-12-02)
 Intro movies, title, save create/load, menus, tournament, gameplay on hole 1 (Windows; Linux reaches gameplay

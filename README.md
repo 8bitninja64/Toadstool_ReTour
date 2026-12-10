@@ -70,13 +70,14 @@ updates to the launcher; F1 > Update says so.
 - With widescreen on, the window shows the part of the picture a TV showed (F1 > Display > "Hide TV overscan
   edges", on by default): the game sends only 448 of its 480 lines to the TV, so the black band under the menus and
   leaderboard and the leftovers at the bottom of the fly-by transition stay out of sight, as they did on a TV.
-- **Texture packs** (Dolphin format, `.dds`/`.png` named `tex1_...`): put them anywhere under the `Textures` folder
-  in the user data folder (`%APPDATA%\Toadstool ReTour\Textures` on Windows, `~/.local/share/Toadstool ReTour/Textures`
-  on Linux); they load at start (F1 > Display > Load texture packs, on by default). Dolphin layouts work as they are:
-  `Textures\GFTE01\...`, `Textures\GFT\...`. Recommended: NickPancakes' hand-made 4x UI pack (sharper menu and HUD
+- **Texture packs** (Dolphin format, `.dds`/`.png` named `tex1_...`): put them anywhere under the `mods` folder
+  next to `ToadstoolReTour.exe` (created at the first start; also with RecompLauncher). **F1 > Display > Open mods
+  folder** or **Recomp Options > Graphics > Open Mods Folder** opens it. Updates leave it alone. They load at start
+  (F1 > Display > Load texture packs, on by default). Dolphin layouts work as they are: `mods\GFTE01\...`,
+  `mods\GFT\...`. Packs already in the older `Textures` folder in the user data folder still load. Recommended: NickPancakes' hand-made 4x UI pack (sharper menu and HUD
   text, made for this US version), from its
   [Dolphin forum thread](https://forums.dolphin-emu.org/Thread-mario-golf-toadstool-tour-gcn-4x-ui-texture-pack):
-  open the downloaded zip and copy its `textures\GFT` folder to `Textures\GFT`. The pack also redraws the "Lefty"
+  open the downloaded zip and copy its `textures\GFT` folder to `mods\GFT`. The pack also redraws the "Lefty"
   icon, and its author notes it removes the Mario and Toad pictures from the in-match HUD: delete its
   `GFT\ui\hud\mario` and `GFT\ui\hud\lie` folders to keep the originals. Packs are made and shared by their authors; none ships with the game.
 - After updating to a version that adds game hooks, the first start compiles the game code from your disc again

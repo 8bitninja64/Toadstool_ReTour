@@ -13,6 +13,7 @@ enum Apply : uint32_t {
   kApplyFullscreen = 1u << 2,  // Actions::setFullscreen(settings.fullscreen)
   kApplyVolume = 1u << 3,      // Actions::setVolume
   kSave = 1u << 4,             // settings::save()
+  kOpenMods = 1u << 5,         // open the mods folder in the file manager (an action row, not a setting)
 };
 
 // The changes made since the last call (window app, once per presented frame).

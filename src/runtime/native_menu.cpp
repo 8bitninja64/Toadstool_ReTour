@@ -86,8 +86,8 @@ struct Row {
   const char* label;
   const char* help;
   std::string (*value)(const S&);
-  void (*step)(S&, int dir);          // -1 / +1 (A steps +1); null: an action row
-  void (*reset)(S&, const S&);        // back to the default
+  void (*step)(S&, int dir);          // -1 / +1 (A steps +1); null: an action row (A sends `apply`)
+  void (*reset)(S&, const S&);        // back to the default (null for an action row)
   uint32_t apply;                     // Apply bits for the window app
   bool (*enabled)(const S&);          // null: always
 };
@@ -190,8 +190,10 @@ const Row kGraphics[] = {
      [](S& s, const S& d) { s.anisotropy = d.anisotropy; }, 0, nullptr},
     TOGGLE("Screen Effects HD", "Screen-capture effects at full instead of half resolution.", hqEffects, 0,
            nullptr),
-    TOGGLE("Texture Packs", "Packs in the Textures folder. Applies at the next start.",
+    TOGGLE("Texture Packs", "Packs in the mods folder. Applies at the next start.",
            texturePacks, 0, nullptr),
+    {"Open Mods Folder", "Opens the mods folder (texture packs) on the desktop.", nullptr, nullptr, nullptr,
+     kOpenMods, nullptr},
     TOGGLE("Smooth Shaders", "No stutter when an effect first shows (it may be late).",
            smoothShaders, 0, nullptr),
     {"Graphics API", "Change it only if the game draws wrongly. Next start.",
@@ -316,15 +318,19 @@ std::string pageText() {
       const bool on = rowEnabled(r);
       t += sel ? C_SEL "> " : on ? C_TEXT "   " : C_OFF "   ";
       t += r.label;
-      t += ":  ";
-      t += sel ? C_SEL : on ? C_VALUE : C_OFF;
-      t += r.value(s);
+      if (r.value) {
+        t += ":  ";
+        t += sel ? C_SEL : on ? C_VALUE : C_OFF;
+        t += r.value(s);
+      }
     }
     t += "\x01";
   }
   t += g_scroll + kVisibleRows < n ? C_OFF "   ...\x01" : "\x01";
   t += g_page < 0 ? C_OFF G_PAD " Select   " G_A " Open   " G_B " Back"
-                  : C_OFF G_PAD " Select   " G_PAD " " G_A " Change   " G_B " Back";
+       : g_cursor < kPages[g_page].count && !kPages[g_page].rows[g_cursor].step
+           ? C_OFF G_PAD " Select   " G_A " Open   " G_B " Back"  // an action row
+           : C_OFF G_PAD " Select   " G_PAD " " G_A " Change   " G_B " Back";
   return t;
 }
 
@@ -539,8 +545,10 @@ void resetPage(guest::Ctx& c) {
   S& s = settings::get();
   uint32_t apply = 0;
   for (int i = 0; i < kPages[g_page].count; i++) {
-    kPages[g_page].rows[i].reset(s, defaults);
-    apply |= kPages[g_page].rows[i].apply;
+    const Row& r = kPages[g_page].rows[i];
+    if (!r.reset) continue;  // an action row
+    r.reset(s, defaults);
+    apply |= r.apply;
   }
   LOG_INFO("native menu: %s reset to defaults", kPages[g_page].name);
   sound(c, kSoundConfirm);
@@ -593,7 +601,15 @@ void input(guest::Ctx& c, uint16_t pressed, uint16_t buttons) {
     return;
   }
   const Row& r = *currentRow();
-  if (!(nav & (kLeft | kRight | kA)) || !r.step) return;
+  if (!r.step) {  // an action row: A only
+    if ((nav & kA) && rowEnabled(r)) {
+      LOG_INFO("native menu: %s", r.label);
+      g_pending.fetch_or(r.apply);
+      sound(c, kSoundConfirm);
+    }
+    return;
+  }
+  if (!(nav & (kLeft | kRight | kA))) return;
   if (!rowEnabled(r)) return;
   r.step(settings::get(), nav & kLeft ? -1 : 1);
   changed(c, r.apply);

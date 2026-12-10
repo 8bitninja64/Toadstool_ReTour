@@ -59,5 +59,10 @@ void execPendingRestart();
 void cleanup();
 // Opens a web page in the system's browser.
 void openPage(const std::string& url);
+// Opens a local folder (UTF-8 path) in the system's file manager, creating it first if needed.
+void openFolder(const std::string& path);
+// The mods folder next to the program (UTF-8 path): texture packs, loaded at start. Not part of the
+// package, so updates leave it alone.
+std::string modsFolder();
 
 }  // namespace update

@@ -861,14 +861,15 @@ int main(int argc, char** argv) {
   if (st.windowWidth <= 0 || st.windowHeight <= 0) fitWindowToDisplay(aurora_get_window(), st.widescreen);
   applyDisplay();
   if (st.texturePacks) {
-    // Dolphin-format packs (tex1_WxH_hash_fmt.dds/.png ...). Everything under Textures is read (recursively), so
-    // the Dolphin layouts all work: Textures/GFTE01/..., Textures/GFT/... (3-letter id, e.g. NickPancakes' 4x UI
-    // pack) or an unzipped resource pack (Textures/<pack>/textures/GFT/...). GFTE01 is created as the hint folder.
-    auto texRoot = std::filesystem::u8path(userDataDir()) / "Textures";
+    // Dolphin-format packs (tex1_WxH_hash_fmt.dds/.png ...) from the mods folder next to the program (created
+    // here). Everything under it is read (recursively, keyed by file name), so the Dolphin layouts all work:
+    // mods/GFTE01/..., mods/GFT/... (3-letter id, e.g. NickPancakes' 4x UI pack) or an unzipped resource pack
+    // (mods/<pack>/textures/GFT/...). The older place, <user data>/Textures, is still read when it exists;
+    // mods is loaded last, so its files win.
     std::error_code texEc;
-    std::filesystem::create_directories(texRoot / "GFTE01", texEc);
-    auto group = aurora::texture::load_replacement_directory(texRoot);
-    (void)group;
+    const auto oldRoot = std::filesystem::u8path(userDataDir()) / "Textures";
+    if (std::filesystem::is_directory(oldRoot, texEc)) (void)aurora::texture::load_replacement_directory(oldRoot);
+    (void)aurora::texture::load_replacement_directory(std::filesystem::u8path(update::modsFolder()));
   }
   overlay::init({setFullscreen, applyDisplay, applyGraphics, setVolume, requestQuit, restartGame, chooseDisc});
   if (precompileOnly) {
@@ -1048,6 +1049,7 @@ int main(int argc, char** argv) {
           else if (todo & nativemenu::kApplyGraphics) applyGraphics();
           if (todo & nativemenu::kApplyVolume) setVolume(st.mute ? 0.0f : st.volume / 100.0f);
           if (todo & nativemenu::kSave) settings::save();
+          if (todo & nativemenu::kOpenMods) update::openFolder(update::modsFolder());
         }
         // Once the FIFO is processed Aurora holds its own copies of everything it read from
         // guest memory: let the game build its next frame while this one is presented.

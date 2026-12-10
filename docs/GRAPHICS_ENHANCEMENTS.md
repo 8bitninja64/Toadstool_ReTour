@@ -57,6 +57,9 @@ backgrounds are unchanged (the pack does not cover them). The pack draws its own
 reads everything under Textures (recursive), so Dolphin layouts (Textures/GFT, Textures/GFTE01, an unzipped
 resource pack) all work; tested with the pack in Textures/GFT. Install steps: README "Texture packs". The pack is
 never shipped (no licence stated; players download it from the author's thread).
+Since 2026-12-10 packs go in the `mods` folder next to the program (update::modsFolder, created at start; F1 >
+Display and Recomp Options > Graphics open it; GitHub issue 1: launcher installs keep user data elsewhere). The
+older <user data>/Textures folder is still loaded first when it exists; mods loads last and wins on equal keys.
 
 ## Plan for #1 (foliage AA, as written before the work)
 

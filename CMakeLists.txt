@@ -128,7 +128,7 @@ if (NOT WIN32)
   target_sources(mgtt PRIVATE src/app/first_start.cpp)
 endif()
 if (WIN32)
-  target_link_libraries(mgtt PRIVATE comdlg32 psapi winhttp shell32)
+  target_link_libraries(mgtt PRIVATE comdlg32 psapi winhttp shell32 ole32)
   # Shared libraries (Dawn, DXC, SDL3, ...) next to the executable.
   add_custom_command(TARGET mgtt POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:mgtt> $<TARGET_FILE_DIR:mgtt>
