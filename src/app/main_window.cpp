@@ -38,6 +38,7 @@
 
 #include <aurora/aurora.h>
 #include <aurora/event.h>
+#include <aurora/input.hpp>
 #include <aurora/main.h>
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_audio.h>
@@ -46,6 +47,7 @@
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_messagebox.h>
+#include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
 #include <SDL3/SDL_timer.h>
 #include <dolphin/gx.h>
@@ -132,6 +134,17 @@ static void initAudio() {
   LOG_INFO("audio: %s driver, device open", SDL_GetCurrentAudioDriver());
   static const audioout::Sink sink{audioSubmit, audioQueued, 32000};
   audioout::setSink(&sink);
+}
+
+// Hides the mouse cursor over the window until the mouse is used, and again 2 s after it stops (Aurora's
+// AutoHide). Above ImGui's input layer, which otherwise leaves the cursor visible while the F1 menu has the mouse.
+static void initCursorAutoHide() {
+  aurora::input::register_layer({
+      .label = "cursor",
+      .priority = aurora::input::kImGuiLayerPriority + 1,
+      .onEvent = [](const aurora::input::InputEvent&, void*) { return aurora::input::EventResult::Pass; },
+      .pointerMode = [](void*) { return aurora::input::PointerMode::AutoHide; },
+  });
 }
 
 // Samples host controllers into pad_input and applies the game's rumble requests.
@@ -871,6 +884,7 @@ int main(int argc, char** argv) {
     if (std::filesystem::is_directory(oldRoot, texEc)) (void)aurora::texture::load_replacement_directory(oldRoot);
     (void)aurora::texture::load_replacement_directory(std::filesystem::u8path(update::modsFolder()));
   }
+  initCursorAutoHide();
   overlay::init({setFullscreen, applyDisplay, applyGraphics, setVolume, requestQuit, restartGame, chooseDisc});
   if (precompileOnly) {
     SDL_SetWindowTitle(aurora_get_window(), "Toadstool ReTour - preparing shaders");
@@ -972,6 +986,10 @@ int main(int argc, char** argv) {
         opened = true;
         if (!overlay::isOpen()) overlay::toggle();
       }
+    }
+    if (static const bool cursorLog = getenv("MGTT_CURSOR_LOG") != nullptr; cursorLog) {  // test hook
+      static int was = -1;
+      if (const int now = SDL_CursorVisible(); now != was) LOG_INFO("mouse cursor: %s", (was = now) ? "shown" : "hidden");
     }
     updateAspect();
     pollPads();

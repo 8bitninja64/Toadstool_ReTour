@@ -49,6 +49,7 @@ updates to the launcher; F1 > Update says so.
 
 ## Playing
 - **F1** (or Esc, Z+Start on a GameCube pad, Back/View on a PC pad): settings menu, pauses the game.
+- The mouse cursor hides itself over the game window 2 seconds after the mouse was last used.
 - **Recomp Options** in the game itself: press X on the Options screen (main menu > Options) or on the pause menu
   in a match. Display, graphics, picture, game, cheat and audio settings in the game's own windows; changes apply
   at once and are saved (rows that need a restart say so). Button mapping and updates are in F1.

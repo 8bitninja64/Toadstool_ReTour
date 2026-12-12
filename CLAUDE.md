@@ -273,6 +273,10 @@ tools/sdkid/layout.py LO HI; tools/sdkid/explore.py START END. Runs are nondeter
   typing, pool and heaps. Action rows (step null) send their Apply bit on A (Open Mods Folder -> kOpenMods). The F1 menu stays the full fallback (remapping, updater).
 - Texture packs (2026-12-10, issue 1): <program folder>/mods (update::modsFolder), loaded after the old
   <user data>/Textures; update::openFolder opens a folder (F1 > Display button, Recomp Options row).
+- Mouse cursor (issue 2): main_window initCursorAutoHide registers an Aurora input layer above ImGui with
+  PointerMode::AutoHide. MGTT_CURSOR_LOG=1 logs shown/hidden; test by posting WM_MOUSEMOVE, not with the real mouse.
+- Languages (issue 3): the USA disc has English only (2193 messages in main.dol, plus Japanese leftovers; no accented
+  letters in any text). The PAL disc GFTP01 has En/Fr/De/Es/It; it is another executable (hooks and addresses differ).
 
 ## Status (2026-12-02)
 Intro movies, title, save create/load, menus, tournament, gameplay on hole 1 (Windows; Linux reaches gameplay
