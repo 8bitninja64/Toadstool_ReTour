@@ -6,6 +6,7 @@
 #include "log.h"
 #include "memory.h"
 #include "guest_sched.h"
+#include "region.h"
 #include "settings.h"
 #include "widescreen.h"
 
@@ -1468,33 +1469,35 @@ bool Bridge::zfreezePlane(const uint8_t* p, uint32_t count, const gxfifo::Attr* 
 namespace {
 enum class HudSide : int8_t { Left = -1, None = 0, Right = 1 };
 struct HudWidget {
-  uint32_t site;      // return address inside 0x804315F8 (or 0x8046BAE4 for the meter)
+  region::Addr site;  // return address inside 0x804315F8 (or 0x8046BAE4 for the meter)
   HudSide side;       // edge it moves to (hud = edges)
   float pivotY;       // y it scales around (hud_scale): +1 top, -1 bottom
   bool fixed;         // world-anchored or full-screen: never moved or scaled (still hidden by F9)
 };
 constexpr HudWidget kHudWidgets[] = {
-    {0x80430AC0, HudSide::Left, 1, false},   // hole number / par (top left)
-    {0x80430B64, HudSide::Left, 1, false},   //   par line
-    {0x80430928, HudSide::Left, 1, false},   //   its banner
-    {0x80430738, HudSide::Left, -1, false},  // club and shot panel (left)
-    {0x80430730, HudSide::Left, -1, false},  // shot type (bottom left)
-    {0x80430918, HudSide::Right, 1, false},  // wind and score (top right)
-    {0x8043075C, HudSide::Right, 1, false},  // PIN distance (top right)
-    {0x80430728, HudSide::Right, -1, false}, // ball lie / Toad (right)
-    {0x80431188, HudSide::Right, -1, false}, // ball (bottom right)
-    {0x80431208, HudSide::Right, -1, false}, //   its marks
-    {0x80431264, HudSide::Right, -1, false}, //   its marks
-    {0x8043126C, HudSide::None, -1, false},  // centre messages
-    {0x80430720, HudSide::None, 0, true},    // world markers (pin, landing point, distances)
-    {0x80430920, HudSide::None, 0, true},    // shot path markers (world)
-    {0x80430718, HudSide::None, 0, true},    // full-screen layer
+    {{0x80430AC0, 0x80432CC4}, HudSide::Left, 1, false},   // hole number / par (top left)
+    {{0x80430B64, 0x80432EF0}, HudSide::Left, 1, false},   //   par line
+    {{0, 0x80432E10}, HudSide::Left, 1, false},  // the European version draws both again
+    {{0, 0x80432F94}, HudSide::Left, 1, false},
+    {{0x80430928, 0x80432B0C}, HudSide::Left, 1, false},   //   its banner
+    {{0x80430738, 0x80432914}, HudSide::Left, -1, false},  // club and shot panel (left)
+    {{0x80430730, 0x8043290C}, HudSide::Left, -1, false},  // shot type (bottom left)
+    {{0x80430918, 0x80432AF8}, HudSide::Right, 1, false},  // wind and score (top right)
+    {{0x8043075C, 0x8043293C}, HudSide::Right, 1, false},  // PIN distance (top right)
+    {{0x80430728, 0x80432904}, HudSide::Right, -1, false}, // ball lie / Toad (right)
+    {{0x80431188, 0x804336CC}, HudSide::Right, -1, false}, // ball (bottom right)
+    {{0x80431208, 0x804337D4}, HudSide::Right, -1, false}, //   its marks
+    {{0x80431264, 0x804337D4}, HudSide::Right, -1, false}, //   its marks
+    {{0x8043126C, 0x804337DC}, HudSide::None, -1, false},  // centre messages
+    {{0x80430720, 0x804328FC}, HudSide::None, 0, true},    // world markers (pin, landing point, distances)
+    {{0x80430920, 0x80432B04}, HudSide::None, 0, true},    // shot path markers (world)
+    {{0x80430718, 0x804328F4}, HudSide::None, 0, true},    // full-screen layer
 };
-constexpr uint32_t kHudMaster = 0x804315F8;
+constexpr region::Addr kHudMaster{0x804315F8, 0x80433B74};
 // Routines that draw one widget on their own (any call inside them is that widget).
 constexpr HudWidget kHudMasters[] = {
-    {0x8046BAE4, HudSide::None, -1, false},  // power meter (bottom centre)
-    {0x804B4124, HudSide::Left, 1, false},   // course emblem (top left, next to the hole number)
+    {{0x8046BAE4, 0x8047300C}, HudSide::None, -1, false},  // power meter (bottom centre)
+    {{0x804B4124, 0x804B9DE4}, HudSide::Left, 1, false},   // course emblem (top left, next to the hole number)
 };
 }  // namespace
 static void encodeProj(uint8_t* out, const uint32_t proj[7], float ax, float bx, float ay, float by);

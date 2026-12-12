@@ -119,6 +119,7 @@ static void applySetting(const std::string& key, const std::string& v) {
   else if (key == "show_fps") s.showFps = parseBool(v);
   else if (key == "skip_logos") s.skipLogos = parseBool(v);
   else if (key == "cheats") {}  // older builds (Blitz cheat menu)
+  else if (key == "language") s.language = v;
   else if (key == "unlock_all") s.unlockAll = parseBool(v);
   else if (key == "perfect_impact") s.perfectImpact = parseBool(v);
   else if (key == "infinite_power_shots") s.infinitePowerShots = parseBool(v);
@@ -220,9 +221,10 @@ void save() {
   }
   out << "# Toadstool ReTour PC settings\n"
       << "\n[game]\n"
-      << "disc = " << s.disc << "   # your Mario Golf: Toadstool Tour (USA) disc image\n"
+      << "disc = " << s.disc << "   # your Mario Golf: Toadstool Tour (USA or Europe) disc image\n"
       << "disc_for = " << s.discFor << "   # the game folder it was chosen for (another folder asks again)\n"
       << "skip_logos = " << (s.skipLogos ? "on" : "off") << "   # fast-forward the logos and intro movie at boot\n"
+      << "language = " << s.language << "   # European disc: auto | english | french | german | spanish | italian (next start)\n"
       << "unlock_all = " << (s.unlockAll ? "on" : "off") << "   # all tours, modes and characters (kept by the game's autosave)\n"
       << "perfect_impact = " << (s.perfectImpact ? "on" : "off") << "   # cheat: Auto shots always hit the perfect impact\n"
       << "infinite_power_shots = " << (s.infinitePowerShots ? "on" : "off") << "   # cheat: power shots are never used up\n"

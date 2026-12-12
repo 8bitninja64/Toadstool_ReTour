@@ -19,6 +19,7 @@
 #include "pad_input.h"
 #include "guest_sched.h"
 #include "disc.h"
+#include "region.h"
 #include "settings.h"
 #include "widescreen.h"
 
@@ -521,7 +522,7 @@ static std::string pickDisc() {
   wchar_t file[MAX_PATH] = L"";
   OPENFILENAMEW ofn{};
   ofn.lStructSize = sizeof(ofn);
-  ofn.lpstrTitle = L"Select your Mario Golf: Toadstool Tour (USA) GameCube disc image";
+  ofn.lpstrTitle = L"Select your Mario Golf: Toadstool Tour (USA or Europe) GameCube disc image";
   ofn.lpstrFilter = L"GameCube disc image (*.iso;*.gcm;*.rvz;*.wia;*.ciso;*.gcz;*.nfs)\0"
                     L"*.iso;*.gcm;*.rvz;*.wia;*.ciso;*.gcz;*.nfs\0All files\0*.*\0";
   ofn.lpstrFile = file;
@@ -616,11 +617,11 @@ static std::string pickDisc() {
   // Opens where the last disc image was (another copy of the game, or before it moved).
   const std::string dir = lastDiscFolder().empty() ? std::string(".") : lastDiscFolder();
   const std::string cmds[] = {
-      "zenity --file-selection --title='Select your Mario Golf: Toadstool Tour (USA) GameCube disc image' "
+      "zenity --file-selection --title='Select your Mario Golf: Toadstool Tour (USA or Europe) GameCube disc image' "
       "--file-filter='GameCube disc image | *.[iI][sS][oO] *.[gG][cC][mM] *.[rR][vV][zZ] *.[wW][iI][aA] "
       "*.[cC][iI][sS][oO] *.[gG][cC][zZ] *.[nN][fF][sS]' --file-filter='All files | *' --filename=" +
           shellQuote(dir + "/") + " 2>/dev/null",
-      "kdialog --title 'Select your Mario Golf: Toadstool Tour (USA) GameCube disc image' --getopenfilename " + shellQuote(dir) +
+      "kdialog --title 'Select your Mario Golf: Toadstool Tour (USA or Europe) GameCube disc image' --getopenfilename " + shellQuote(dir) +
           " 'GameCube disc image (*.iso *.gcm *.rvz *.wia *.ciso *.gcz *.nfs)' 2>/dev/null"};
   for (const std::string& cmd : cmds) {
     FILE* p = popen(cmd.c_str(), "r");
@@ -674,7 +675,7 @@ static bool buildModule(const std::string& dolPath, const std::string& outPath) 
 }
 #endif
 
-// Menu > Disc: the player picks another disc image; it must be Mario Golf: Toadstool Tour (USA). Saved for the
+// Menu > Disc: the player picks another disc image; it must be Mario Golf: Toadstool Tour (USA or Europe). Saved for the
 // next start (the running game keeps its disc).
 static bool chooseDisc(std::string* message) {
   std::string path = pickDisc();
@@ -689,8 +690,8 @@ static bool chooseDisc(std::string* message) {
     *message = "Cannot open " + path + ".";
     return false;
   }
-  if (disc.gameId() != "GFTE01") {
-    *message = "That is not Mario Golf: Toadstool Tour (USA) (game ID " + disc.gameId() + ", expected GFTE01).";
+  if (!region::supported(disc.gameId())) {
+    *message = "That " + region::wrongDisc(disc.gameId());
     return false;
   }
   std::error_code ec;
@@ -876,7 +877,7 @@ int main(int argc, char** argv) {
   if (st.texturePacks) {
     // Dolphin-format packs (tex1_WxH_hash_fmt.dds/.png ...) from the mods folder next to the program (created
     // here). Everything under it is read (recursively, keyed by file name), so the Dolphin layouts all work:
-    // mods/GFTE01/..., mods/GFT/... (3-letter id, e.g. NickPancakes' 4x UI pack) or an unzipped resource pack
+    // mods/GFTE01/... (GFTP01 for Europe), mods/GFT/... (3-letter id, e.g. NickPancakes' 4x UI pack) or an unzipped resource pack
     // (mods/<pack>/textures/GFT/...). The older place, <user data>/Textures, is still read when it exists;
     // mods is loaded last, so its files win.
     std::error_code texEc;

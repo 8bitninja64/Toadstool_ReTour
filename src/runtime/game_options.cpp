@@ -11,11 +11,18 @@
 #include "hw.h"
 #include "log.h"
 #include "pad_input.h"
-
+#include "region.h"
 #include "settings.h"
 #include "widescreen.h"
 
 #include <cstdlib>
+#include <string>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+using region::Addr;
 
 namespace game {
 
@@ -57,7 +64,7 @@ void movieFrame() {
 // that becomes the new base) and given back when the feature turns off or the match ends.
 // MGTT_WIDE_CAMERA=0 forces it off (A/B tests).
 static void wideCamera() {
-  constexpr uint32_t kMainCamAspect = 0x8026C7F8;  // main camera 0x8026C7C0 + 0x38
+  constexpr Addr kMainCamAspect{0x8026C7F8, 0x802EB2D8};  // main camera 0x8026C7C0 + 0x38
   static uint32_t s_written = 0;                  // bits we last wrote (0 = nothing of ours in RAM)
   static float s_base = 0.0f;                     // the game's own value
   static const char* env = getenv("MGTT_WIDE_CAMERA");
@@ -106,7 +113,8 @@ static void wideCamera() {
 static void cheats() {
   const settings::Settings& st = settings::get();
   const bool match = widescreen::inMatch();
-  constexpr uint32_t kDebugFlags41 = 0x8023F9FC, kBit41 = 1u << 9, kMeterGolfer = 0x80523CD8;
+  constexpr Addr kDebugFlags41{0x8023F9FC, 0x802B3AD4}, kMeterGolfer{0x80523CD8, 0x805373BC};
+  constexpr uint32_t kBit41 = 1u << 9;
   static bool s_flagSet = false;
   bool perfect = false;
   if (st.perfectImpact && match) {
@@ -120,9 +128,13 @@ static void cheats() {
   } else if (perfect && !(guest::rd16(kDebugFlags41) & kBit41)) {
     guest::wr16(kDebugFlags41, guest::rd16(kDebugFlags41) | kBit41);
   }
+  // The golfers' records, and in a record the power shots and mulligans left (the European record is shorter).
+  constexpr Addr kRecords{0x804ECE70, 0x80500F68}, kRecordSize{0x5204, 0x44E4}, kPowerShots{0x5200, 0x44E0},
+      kMulligans{0x5201, 0x44E1}, kWindSpeed{0x804E6854, 0x804FA934}, kCup{0x804E6864, 0x804FA944},
+      kPads{0x8026BB60, 0x802EA640};
   static uint8_t s_power[4];
   for (int n = 0; n < 4; n++) {
-    const uint32_t a = 0x804F2070 + n * 0x5204;
+    const uint32_t a = kRecords + n * kRecordSize + kPowerShots;
     const uint8_t v = match ? guest::rd8(a) : 0;
     if (st.infinitePowerShots && match && s_power[n] && v + 1 == s_power[n]) guest::wr8(a, s_power[n]);
     else s_power[n] = v;
@@ -131,7 +143,7 @@ static void cheats() {
   // No wind: 0x804E6854 is the hole's wind speed (float, m/s; the HUD shows it in mph and the wind sound
   // 0x804B37B0 is skipped at 0). Verified: 30.0 written there showed 67 mph and moved a drive's landing
   // spot by ~80 units; with 0 the wind has no effect. 0x804E6850 is the direction (left as is).
-  if (st.noWind) guest::wr32(0x804E6854, 0);
+  if (st.noWind) guest::wr32(kWindSpeed, 0);
   if (!st.zToHole && !st.oneStroke && !st.fairwayLie && !st.infiniteMulligans && !st.maxCoins) return;
   // The golfer who is up (meter +0x34) and, through his player record (+0x25C), the round info the swing
   // code uses (record +8; 0x806CB340 + n * 0x1C8): +0x1BC strokes on this hole (byte), +0xE2 lie of the ball
@@ -141,13 +153,13 @@ static void cheats() {
   const uint32_t golfer = guest::rd32(kMeterGolfer);
   if (golfer < 0x80000000 || golfer >= 0x81800000 - 0x200 || guest::rd8(golfer + 0x184)) return;
   const uint32_t record = guest::rd32(golfer + 0x25C);
-  if (record < 0x804ECE70 || (record - 0x804ECE70) % 0x5204 || (record - 0x804ECE70) / 0x5204 > 3) return;
+  if (record < kRecords || (record - kRecords) % kRecordSize || (record - kRecords) / kRecordSize > 3) return;
   const uint32_t info = guest::rd32(record + 8);
   if (info < 0x80000000 || info >= 0x81800000 - 0x200) return;
   // Infinite mulligans: player record +0x5201 holds the mulligans left (0 in stroke play; +0x5202 counts the ones
   // used). Held at 99: after every shot the game offers "Continue / Mulligans 99", and taking one replays the
   // stroke from where it was played (verified: 99 -> 98 and the stroke count went back, then 99 again).
-  if (st.infiniteMulligans && guest::rd8(record + 0x5201) != 99) guest::wr8(record + 0x5201, 99);
+  if (st.infiniteMulligans && guest::rd8(record + kMulligans) != 99) guest::wr8(record + kMulligans, 99);
   // 999 coins: round info +0x02 (halfword) counts the coins collected (Coin Attack: the HUD's coin counter went
   // 1 -> 4 as coins were picked up). Held at 999.
   if (st.maxCoins && guest::rd16(info + 2) != 999) guest::wr16(info + 2, 999);
@@ -161,12 +173,12 @@ static void cheats() {
   // Z to the hole: holding Z while the ball flies or rolls puts it on the cup (0x804E6864, x y z) at rest;
   // the game's own cup check then holes it. Z from the game's pad copy (0x8026BB60, port 1, as the Dolphin
   // code used).
-  if (st.zToHole && (guest::rd16(0x8026BB60) & 0x0010)) {
+  if (st.zToHole && (guest::rd16(kPads) & 0x0010)) {
     const uint32_t ball = info + 0xE8;
     const uint32_t state = guest::rd32(ball + 0x4C);
     if (state == 2 || state == 3) {
       for (int k = 0; k < 3; k++) {
-        guest::wr32(ball + 0x9C + 4 * k, guest::rd32(0x804E6864 + 4 * k));
+        guest::wr32(ball + 0x9C + 4 * k, guest::rd32(kCup + 4 * k));
         guest::wr32(ball + 0x50 + 4 * k, 0);
       }
     }
@@ -177,11 +189,45 @@ void retrace() {
   wideCamera();
   cheats();
   if (!settings::get().unlockAll) return;
-  guest::wr16(0x8022A3CE, 0xFFFF);
-  guest::wr16(0x8022A3CC, 0xFFFF);
+  constexpr Addr kTours{0x8022A3CE, 0x8029E4A6}, kCharacters{0x8022A3CC, 0x8029E4A4};
+  guest::wr16(kTours, 0xFFFF);
+  guest::wr16(kCharacters, 0xFFFF);
 }
 
 }  // namespace game
+
+// The European disc's text language. The game reads the console's setting (OSGetLanguage) at boot and keeps the
+// answer; ours comes from the `language` setting, or from the system for "auto".
+static std::string systemLanguage() {
+#ifdef _WIN32
+  switch (PRIMARYLANGID(GetUserDefaultUILanguage())) {
+  case LANG_GERMAN: return "german";
+  case LANG_FRENCH: return "french";
+  case LANG_SPANISH: return "spanish";
+  case LANG_ITALIAN: return "italian";
+  default: return "english";
+  }
+#else
+  const char* l = nullptr;
+  for (const char* name : {"LC_ALL", "LC_MESSAGES", "LANG"})
+    if ((l = getenv(name)) && *l) break;
+  const std::string s = l ? std::string(l).substr(0, 2) : std::string();
+  return s == "de" ? "german" : s == "fr" ? "french" : s == "es" ? "spanish" : s == "it" ? "italian" : "english";
+#endif
+}
+
+HLE(GameLanguage) {
+  static const char* const kNames[] = {"english", "german", "french", "spanish", "italian"};  // the SDK's order
+  std::string want = settings::get().language;
+  if (want == "auto") want = systemLanguage();
+  uint32_t id = 0;
+  for (uint32_t i = 0; i < 5; i++)
+    if (want == kNames[i]) id = i;
+  static bool logged = false;
+  if (!logged) LOG_INFO("language: %s", kNames[id]);
+  logged = true;
+  c.r[3] = id;
+}
 
 // queue_top (0x800203F0) of the game's 8-slot queues of 12-byte entries (free slots at +0x60, head index at
 // +0x62): copies the head entry to r3. The frame flow: the PE token interrupt (0x8001F724) moves the next
@@ -195,16 +241,17 @@ void retrace() {
 // anywhere the count is wrong and is reset. Otherwise empty reads as "not due yet" (words 0 and 1 =
 // 0x7FFFFFFF: the callback skips that retrace instead of popping, which would panic "queue underflow").
 HLE(FrameQueueTop) {
-  constexpr uint32_t kRender = 0x80240E74, kDisplay = 0x80240ED8, kRetraceCaller = 0x8001FB1C;
+  constexpr Addr kRender{0x80240E74, 0x802B4F5C}, kDisplay{0x80240ED8, 0x802B4FC0}, kRetraceCaller{0x8001FB1C, 0x80020BCC},
+      kMoveFrame{0x8001F670, 0x80020714}, kFrameCount{0x802D7EB0, 0x803890F0};
   const uint32_t dst = c.r[3], q = c.r[4];
   if (guest::rd16(q + 0x60) == 8 && q == kDisplay && c.lr == kRetraceCaller) {
     static int logged = 0;
     const bool rendered = guest::rd16(kRender + 0x60) != 8;
     if (logged++ < 5)
-      LOG_WARN("display queue empty with frames counted (%u); %s", guest::rd32(c.r[13] - 0x7BB0),
+      LOG_WARN("display queue empty with frames counted (%u); %s", guest::rd32(kFrameCount),
                rendered ? "moving the rendered frame now" : "no frame queued: count reset");
-    if (rendered) sched::callGuest(c, 0x8001F670);
-    else guest::wr32(c.r[13] - 0x7BB0, 0);
+    if (rendered) sched::callGuest(c, kMoveFrame);
+    else guest::wr32(kFrameCount, 0);
   }
   if (guest::rd16(q + 0x60) == 8) {
     guest::wr32(dst, 0x7FFFFFFF);

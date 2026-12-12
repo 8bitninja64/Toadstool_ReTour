@@ -15,6 +15,7 @@
 #include "hle.h"
 #include "hw.h"
 #include "log.h"
+#include "region.h"
 #include "settings.h"
 
 namespace widescreen {
@@ -50,6 +51,7 @@ bool inQuarterBreak() { return false; }
 // and pulls them toward the centre. So for the centered HUD the x is given back in the game's own 4:3
 // space (exactly what the unwidened camera returned); the stretched HUD keeps the wide x, which lines
 // up with the 3D. MGTT_WIDE_POINT=0 turns this off (A/B tests).
+static constexpr region::Addr kCurrentCamera{0x802D7E64, 0x803890A4};  // pointer
 static void wideScreenPoint(guest::Ctx& c);
 HLE(WideScreenPoint) {
   if (!c.r[3]) return;
@@ -67,7 +69,7 @@ static void wideScreenPoint(guest::Ctx& c) {
   if (!st.widescreen || st.hud == settings::Hud2D::Stretched) return;
   const float base = g_camAspectBase.load(std::memory_order_relaxed);
   if (base <= 0.0f) return;
-  const uint32_t cull = guest::rd32(0x802D7E64) + 0x110;  // current camera's cull data
+  const uint32_t cull = guest::rd32(kCurrentCamera) + 0x110;  // current camera's cull data
   const float p00 = guest::asF32(guest::rd32(cull + 4)), p11 = guest::asF32(guest::rd32(cull + 0xC));
   if (!(p00 > 0.0f) || !(p11 > 0.0f)) return;
   const float k = base / (p11 / p00);  // p00 / p00 at the game's own aspect: 0.75 at 16:9 when widened
@@ -96,11 +98,12 @@ namespace widescreen {
 // match ends. Other cameras (the shadow camera) are left alone. MGTT_FOV_LOG=1 logs each change.
 HLE(CameraFov) {
   (void)c;
-  constexpr uint32_t kMainCam = 0x8026C7C0, kFovY = kMainCam + 0x2C;
+  constexpr region::Addr kMainCam{0x8026C7C0, 0x802EB2A0};
+  const uint32_t kFovY = kMainCam + 0x2C;
   static uint32_t s_written = 0;  // bits we last wrote (0 = nothing of ours in RAM)
   static float s_base = 0.0f;     // the game's own fovY
   static const bool log = getenv("MGTT_FOV_LOG") != nullptr;
-  if (guest::rd32(0x802D7E64) != kMainCam) return;
+  if (guest::rd32(kCurrentCamera) != kMainCam) return;
   const uint32_t pct = settings::get().fov;
   if (pct == 100 && !s_written) return;  // the default: nothing to do (no inMatch lookup)
   const uint32_t cur = guest::rd32(kFovY);

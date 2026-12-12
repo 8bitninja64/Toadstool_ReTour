@@ -21,6 +21,7 @@ struct Settings {
   std::string disc;  // path of the user's disc image (remembered after the first pick)
   std::string discFor;  // the game folder `disc` was chosen for: another copy of the game asks again
   bool skipLogos = true;  // fast-forward the logo screens and the intro movie at boot
+  std::string language = "auto";  // European disc: auto (the system's) | english | french | german | spanish | italian
   bool unlockAll = false;  // all tours, modes and characters (written each frame; saved by the game's autosave)
   bool perfectImpact = false;      // cheat: Auto shots always get the perfect impact (game debug flag 41)
   bool infinitePowerShots = false; // cheat: power shots are never used up

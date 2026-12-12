@@ -1,4 +1,4 @@
-param([string]$Name, [string]$Keys, [string]$Shots, [int]$Wait = 90, [switch]$FreshCard, [string]$Env = "", [string]$CardFrom = "", [string]$Set = "", [string]$Textures = "")
+param([string]$Name, [string]$Keys, [string]$Shots, [int]$Wait = 90, [switch]$FreshCard, [string]$Env = "", [string]$CardFrom = "", [string]$Set = "", [string]$Textures = "", [string]$Disc = "Mario Golf - Toadstool Tour (USA).rvz")
 # Isolated scripted test run. Game output stays local in build/runs/<Name> (git-ignored): its own working dir
 # (MGTT_SHOT writes build/shots there) and its own APPDATA (a copy of your save, settings and shader caches,
 # unless -FreshCard or -CardFrom <Card A folder>), so several runs can go side by side. Windowed 960x540.
@@ -11,9 +11,10 @@ param([string]$Name, [string]$Keys, [string]$Shots, [int]$Wait = 90, [switch]$Fr
 $proj = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $root = Join-Path $proj "build\runs\$Name"
 if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
-New-Item -ItemType Directory -Force "$root\build\shots", "$root\appdata\Toadstool ReTour\USA" | Out-Null
-$card = if ($CardFrom) { $CardFrom } else { "$env:APPDATA\Toadstool ReTour\USA\Card A" }
-if (-not $FreshCard -and (Test-Path -LiteralPath $card)) { Copy-Item -Recurse -LiteralPath $card "$root\appdata\Toadstool ReTour\USA\Card A" }
+$region = if ($Disc -like "*Europe*") { "EUR" } else { "USA" }  # the card folder Aurora picks by the disc
+New-Item -ItemType Directory -Force "$root\build\shots", "$root\appdata\Toadstool ReTour\$region" | Out-Null
+$card = if ($CardFrom) { $CardFrom } else { "$env:APPDATA\Toadstool ReTour\$region\Card A" }
+if (-not $FreshCard -and (Test-Path -LiteralPath $card)) { Copy-Item -Recurse -LiteralPath $card "$root\appdata\Toadstool ReTour\$region\Card A" }
 foreach ($f in 'settings.ini', 'dawn_cache.db', 'dawn_cache.db-wal', 'dawn_cache.db-shm', 'pipeline_cache.db', 'pipeline_cache.db-wal', 'pipeline_cache.db-shm', 'shader_cache.stamp') {
   $src = "$env:APPDATA\Toadstool ReTour\$f"
   if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src "$root\appdata\Toadstool ReTour\$f" }
@@ -22,7 +23,7 @@ foreach ($f in 'settings.ini', 'dawn_cache.db', 'dawn_cache.db-wal', 'dawn_cache
 if ($Textures) { Copy-Item -Recurse -LiteralPath $Textures "$root\appdata\Toadstool ReTour\Textures\$(Split-Path -Leaf $Textures)" }
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = "$proj\build\windows-clang\ToadstoolReTour.exe"
-$psi.Arguments = "--disc `"$proj\Mario Golf - Toadstool Tour (USA).rvz`""
+$psi.Arguments = "--disc `"$proj\$Disc`""
 $psi.WorkingDirectory = $root
 $psi.UseShellExecute = $false; $psi.RedirectStandardError = $true; $psi.RedirectStandardOutput = $true
 $psi.EnvironmentVariables["APPDATA"] = "$root\appdata"

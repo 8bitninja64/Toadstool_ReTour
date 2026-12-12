@@ -49,13 +49,15 @@ if (-not $Dol) {
   Invoke-Python tools/gcdisc.py $Disc $Work --dol-only; if ($LASTEXITCODE) { exit 1 }
   $Dol = "$Work/main.dol"
 }
+# The disc's configuration: config (USA) or config/eu.
+$cfg = Invoke-Python tools/recomp/dol.py $Dol; if ($LASTEXITCODE) { exit 1 }
 Invoke-Python tools/recomp/analyze.py $Dol "$Work/functions.json"; if ($LASTEXITCODE) { exit 1 }
 # Code modules (overlays): the first start copies them from the disc next to the DOL (files/A/T/J ...).
 $ovl = @()
 $files = Join-Path (Split-Path -Parent $Dol) "files"
 if (-not (Test-Path -LiteralPath $files)) { $files = "orig/files" }  # development tree
-if (Test-Path -LiteralPath $files) { $ovl = @("config/overlays.txt", $files) }
-Invoke-Python tools/recomp/recomp.py $Dol "$Work/functions.json" "config/sdk_symbols.txt,config/symbols.txt" config/hooks.txt "$Work/gen" @ovl
+if (Test-Path -LiteralPath $files) { $ovl = @("$cfg/overlays.txt", $files) }
+Invoke-Python tools/recomp/recomp.py $Dol "$Work/functions.json" "$cfg/sdk_symbols.txt,$cfg/symbols.txt" "$cfg/hooks.txt" "$Work/gen" @ovl
 if ($LASTEXITCODE) { exit 1 }
 
 # A small ninja file: parallel and incremental (unchanged chunks are not recompiled). Ninja sees only

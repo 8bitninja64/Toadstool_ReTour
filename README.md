@@ -2,7 +2,7 @@
 
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
-Work-in-progress native PC port of **Mario Golf: Toadstool Tour** (GameCube, USA, GFTE01) by static
+Work-in-progress native PC port of **Mario Golf: Toadstool Tour** (GameCube: USA, GFTE01, and Europe, GFTP01) by static
 recompilation. You supply your own disc image; the game code is recompiled from it on your PC.
 This repository contains no game code or data.
 
@@ -14,7 +14,7 @@ See [docs/PROGRESS.md](docs/PROGRESS.md) and [docs/BLOCKERS.md](docs/BLOCKERS.md
 ## Installing on Windows
 1. Download `ToadstoolReTour-windows-x64.zip` from the [Releases](../../releases) page and unzip it anywhere you
    can write to (not Program Files).
-2. Open **ToadstoolReTour.exe** and choose your Mario Golf: Toadstool Tour (USA) disc image (`.iso`, `.rvz`,
+2. Open **ToadstoolReTour.exe** and choose your Mario Golf: Toadstool Tour disc image, USA or Europe (`.iso`, `.rvz`,
    `.gcm`, `.wia`, `.ciso` or `.gcz`).
 3. Confirm the one-time preparation: the game code is compiled from your disc (a few minutes; a console window
    shows the progress), then the game starts. Later starts go straight to the game.
@@ -46,6 +46,15 @@ release): pick your disc image there, and its setup step compiles the game code 
 (`ToadstoolReTour --prepare --disc <image>`). Started from the launcher, the game keeps everything (settings, saves,
 caches, the compiled game code) in the launcher's data folder for it (`recompdata` in the game's folder) and leaves
 updates to the launcher; F1 > Update says so.
+
+## Discs and languages
+- **USA** (GFTE01): English. **Europe** (GFTP01): English, French, German, Spanish and Italian.
+- The languages are the European disc's own: the USA disc has English text only. Press **X on the title screen** to
+  choose one; your save remembers it. A new save starts in your system's language (`language` in `settings.ini`
+  changes that).
+- Each disc keeps its own saves and compiled code: the first start with the other disc compiles that one once.
+  F1 > Disc switches between them. The European version runs at 60 Hz here, as fast as the USA one.
+- The port's own menus (F1 and Recomp Options) are in English.
 
 ## Playing
 - **F1** (or Esc, Z+Start on a GameCube pad, Back/View on a PC pad): settings menu, pauses the game.

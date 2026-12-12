@@ -199,12 +199,15 @@ class Analysis:
             p = self.insns.get(t - 4)
             return p is None or self.is_terminator(p) or p.word == 0
 
-        # Data/code pointers become starts only if they follow a terminator and are not
+        def is_prologue(t):  # stwu r1, -N(r1): a function's first instruction, whatever comes before it (a table
+            return self.insns[t].word >> 16 == 0x9421  # entry, in the European gameplay module's 0x804D20C8)
+
+        # Data/code pointers become starts only if they follow a terminator (or point at a prologue) and are not
         # jump table cases.
         for t in self.data_ptrs | self.code_ptrs:
             if t in jt_targets or t in starts:
                 continue
-            if prev_is_end(t) and self.insns[t].op != 'illegal' and self.insns[t].word != 0:
+            if (prev_is_end(t) or is_prologue(t)) and self.insns[t].op != 'illegal' and self.insns[t].word != 0:
                 starts[t] = 'ptr'
 
         # Iteratively split functions at unreachable code following a terminator.

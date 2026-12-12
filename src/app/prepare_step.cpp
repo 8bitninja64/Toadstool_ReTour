@@ -5,6 +5,7 @@
 
 #include "boot.h"
 #include "disc.h"
+#include "region.h"
 
 #include <cerrno>
 #include <cstdio>
@@ -240,9 +241,8 @@ int run(int argc, char** argv, const std::string& userDir) {
       printf("wrong-input game This file cannot be read as a GameCube disc image (.iso, .rvz, .gcm, .wia, .ciso, .gcz).\n");
       return 2;
     }
-    if (disc.gameId() != "GFTE01") {
-      printf("wrong-input game This is not Mario Golf: Toadstool Tour (USA): its game ID is %s, the USA disc is GFTE01.\n",
-             disc.gameId().c_str());
+    if (!region::supported(disc.gameId())) {
+      printf("wrong-input game This %s\n", region::wrongDisc(disc.gameId()).c_str());
       return 2;
     }
   }

@@ -65,17 +65,18 @@ case $src in
   *.dol|*.DOL) dol=$src ;;
   *) python3 -I tools/gcdisc.py "$src" "$work" --dol-only; dol="$work/main.dol" ;;
 esac
+cfg=$(python3 -I tools/recomp/dol.py "$dol")  # the disc's configuration: config (USA) or config/eu
 python3 -I tools/recomp/analyze.py "$dol" "$work/functions.json"
 echo "# Translating the game code"
 # Code modules (overlays): the first start copies them from the disc next to the DOL (files/A/T/J ...).
 files="$(dirname "$dol")/files"
 [ -d "$files" ] || files="$root/orig/files"
 if [ -d "$files" ]; then
-  python3 -I tools/recomp/recomp.py "$dol" "$work/functions.json" config/sdk_symbols.txt,config/symbols.txt \
-    config/hooks.txt "$work/gen" config/overlays.txt "$files"
+  python3 -I tools/recomp/recomp.py "$dol" "$work/functions.json" "$cfg/sdk_symbols.txt,$cfg/symbols.txt" \
+    "$cfg/hooks.txt" "$work/gen" "$cfg/overlays.txt" "$files"
 else
-  python3 -I tools/recomp/recomp.py "$dol" "$work/functions.json" config/sdk_symbols.txt,config/symbols.txt \
-    config/hooks.txt "$work/gen"
+  python3 -I tools/recomp/recomp.py "$dol" "$work/functions.json" "$cfg/sdk_symbols.txt,$cfg/symbols.txt" \
+    "$cfg/hooks.txt" "$work/gen"
 fi
 
 # Compile in parallel (one job per CPU). Its "# Compiling N files" total and "compiled <file>" lines

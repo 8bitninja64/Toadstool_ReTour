@@ -28,6 +28,7 @@ for f in tools/make_module.sh tools/compile_module.py tools/gcdisc.py \
          tools/recomp/analyze.py tools/recomp/dol.py tools/recomp/ppc.py tools/recomp/recomp.py \
          tools/recomp/mgmodule.py config/overlays.txt config/code_ranges.txt \
          config/hooks.txt config/sdk_symbols.txt config/symbols.txt \
+         config/eu/overlays.txt config/eu/code_ranges.txt config/eu/hooks.txt config/eu/sdk_symbols.txt config/eu/symbols.txt \
          src/runtime/ctx.h src/runtime/func_table.h src/runtime/module_abi.h src/runtime/module_rt.cpp \
          README.md LICENSE recomplauncher.json; do
   put "$f" "$f"
@@ -80,7 +81,7 @@ for pair in imgui-src/LICENSE.txt:imgui.txt fmt-src/LICENSE:fmt.txt xxhash-src/L
 done
 
 # Nothing translated from the game may be in the package.
-bad=$(find "$out" \( -name 'mgtt_game.so' -o -name 'recomp_*.cpp' -o -name 'main.dol' -o -name '*.iso' -o -name '*.rvz' \))
+bad=$(find "$out" \( -name 'mgtt_game*.so' -o -name 'recomp_*.cpp' -o -name 'main.dol' -o -name '*.iso' -o -name '*.rvz' \))
 [ -z "$bad" ] || { echo "game data in the package: $bad" >&2; exit 1; }
 echo "packaged $out ($(du -sh "$out" | cut -f1))"
 tar -C "$(dirname "$out")" -cJf "$out-linux-x64.tar.xz" "$(basename "$out")"

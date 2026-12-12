@@ -1,6 +1,11 @@
 """DOL executable loader."""
 import os
 import struct
+import sys
+
+# r13 (the small data base) of the executable -> configuration folder under config/. Anything else: config itself,
+# the USA disc. Not a hash of the file: a modified disc keeps its program's layout.
+REGIONS = {0x80390A80: 'eu'}  # GFTP01, Europe
 
 
 class Dol:
@@ -16,14 +21,12 @@ class Dol:
                 text = i < 7
                 name = f'.text{i}' if text else f'.data{i - 7}'
                 self.sections.append((name, addrs[i], d[offs[i]:offs[i] + sizes[i]], text))
-        self._apply_code_ranges(code_ranges)
+        self._apply_code_ranges(code_ranges or os.path.join(self.config_dir(), 'code_ranges.txt'))
 
     def _apply_code_ranges(self, path):
         """Split text sections that also hold data. Mario Golf's linker put .ctors, .rodata, .data and
         .bss into the single text section after the code; config/code_ranges.txt lists the real code
         ranges (from __init_data's _rom_copy_info table) and the rest of each text section becomes data."""
-        if path is None:
-            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'config', 'code_ranges.txt')
         if not os.path.exists(path):
             return
         ranges = []
@@ -44,6 +47,23 @@ class Dol:
                 code = any(lo <= a and b <= hi for lo, hi in ranges)
                 out.append((f'{name}.{k}' if len(cuts) > 2 else name, a, data[a - addr:b - addr], code))
         self.sections = out
+
+    def config_dir(self):
+        """The folder with hooks.txt, symbols, overlays.txt and code_ranges.txt for this executable."""
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'config')
+        return os.path.normpath(os.path.join(root, REGIONS.get(self.small_data()[0], '')))
+
+    def small_data(self):
+        """(r13, r2), from the lis/ori pairs in __start's register setup."""
+        hi, out = {}, {}
+        for a in range(self.entry, self.entry + 0x400, 4):
+            w = self.read32(a)
+            rd, ra = (w >> 21) & 31, (w >> 16) & 31
+            if w >> 26 == 15 and ra == 0:
+                hi[rd] = (w & 0xFFFF) << 16
+            elif w >> 26 == 24 and ra == rd and rd in (2, 13) and rd in hi:
+                out.setdefault(rd, hi[rd] | (w & 0xFFFF))
+        return out.get(13, 0), out.get(2, 0)
 
     def text_sections(self):
         return [s for s in self.sections if s[3]]
@@ -69,3 +89,8 @@ class Dol:
         if o + 4 > len(s[2]):
             return None
         return struct.unpack_from('>I', s[2], o)[0]
+
+
+if __name__ == '__main__':  # dol.py <main.dol>: prints its configuration folder (config or config/<region>)
+    region = REGIONS.get(Dol(sys.argv[1]).small_data()[0])
+    print(f'config/{region}' if region else 'config')

@@ -54,8 +54,13 @@ def id_for_path(p):
     return ((a * 676 + b * 26 + c) << 1) | 1
 
 
-R13, R2 = 0x802DFA60, 0x802DF480
+R13, R2 = 0x802DFA60, 0x802DF480  # the USA executable; use_small_data() sets the disc's own
 TNAME = {0: 'ADDR32', 1: 'REL24', 2: 'ADDR16_HA', 3: 'ADDR16_LO', 8: 'EMB_SDA21', 9: 'REL32'}
+
+
+def use_small_data(r13, r2):
+    global R13, R2
+    R13, R2 = r13, r2
 
 
 def parse_relocs(data, lz_end):
@@ -124,16 +129,16 @@ class ModuleImage:
 
     Relocatable modules are laid out at link base 0 with the relocations applied for base 0, so absolute
     HA/LO/SDA21 immediates are final and module-relative ones hold the module offset; `relmap` tells the
-    recompiler which instructions need the run-time base. Fixed modules are absolute at 0x80400000.
+    recompiler which instructions need the run-time base. Fixed modules are absolute at `base`.
     """
 
-    def __init__(self, tag, fid, data, fixed=False):
+    def __init__(self, tag, fid, data, fixed=False, base=FIXED_BASE):
         self.tag = tag
         self.fid = fid
         typ, img, lz_end = decompress_file(data)
         self.fixed = fixed
         self.relocatable = not fixed
-        self.link_base = FIXED_BASE if fixed else 0
+        self.link_base = base if fixed else 0
         self.relocs = parse_relocs(data, lz_end)[0] if typ == 2 else []
         if fixed and self.relocs:
             raise ValueError(f'{tag}: fixed module with relocations')

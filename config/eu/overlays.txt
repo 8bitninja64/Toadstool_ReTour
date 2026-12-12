@@ -1,0 +1,29 @@
+# Code modules of the European disc (GFTP01): <disc path> <fixed|reloc> [link base] [tag]   (docs/OVERLAYS.md)
+# Tags CLV (gameplay) and BUC (front end) are the USA disc's names: hooks.txt and the runtime use them for both.
+D/F/V fixed 0x80400000 CLV
+B/A/L fixed 0x80400000 BUC
+A/S/V fixed 0x80500000
+A/S/W fixed 0x804B0000
+A/S/X fixed 0x80400000
+A/S/Z fixed 0x80400000
+B/A/A reloc   # A/T/J
+A/Z/R reloc   # A/T/M
+B/V/U reloc   # B/K/J
+B/V/N reloc   # B/L/Z
+A/T/B reloc   # C/Q/A
+D/K/Z reloc   # C/Q/B
+C/C/I reloc   # D/L/U ...
+C/C/K reloc
+C/C/M reloc
+C/C/O reloc
+C/C/R reloc
+C/C/T reloc
+C/C/W reloc
+C/C/X reloc
+C/C/Z reloc
+C/D/B reloc
+C/D/D reloc
+C/D/G reloc
+C/D/K reloc
+C/D/L reloc
+C/D/M reloc   # new on this disc

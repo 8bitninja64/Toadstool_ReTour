@@ -770,7 +770,7 @@ std::string g_discMessage;
 bool g_discChanged = false;
 
 void drawDisc(settings::Settings& st) {
-  ImGui::TextDisabled("The game reads your Mario Golf: Toadstool Tour (USA) disc image every time it starts:");
+  ImGui::TextDisabled("The game reads your Mario Golf: Toadstool Tour disc image every time it starts:");
   ImGui::TextWrapped("%s", st.disc.empty() ? "(none chosen yet)" : st.disc.c_str());
   ImGui::Spacing();
   if (ImGui::Button("Choose a different disc image...") && g_actions.chooseDisc) {

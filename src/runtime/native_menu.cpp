@@ -29,6 +29,7 @@
 #include "hle.h"
 #include "log.h"
 #include "pad_input.h"
+#include "region.h"
 #include "settings.h"
 
 #include <algorithm>
@@ -43,17 +44,23 @@ namespace nativemenu {
 namespace {
 
 using S = settings::Settings;
+using region::Addr;
 
-// --- game addresses (GFTE01) --------------------------------------------------------------------------
+// --- game addresses {USA, Europe} --------------------------------------------------------------------------
 
-constexpr uint32_t kCreateWindow = 0x80024E04, kSetMessage = 0x80024CFC, kCloseWindow = 0x80024CE8;
-constexpr uint32_t kUpdateWindows = 0x80024698, kPlaySound = 0x800035EC;
-constexpr uint32_t kWindows = 0x802CC050, kWindowSize = 0x2FC, kWindowCount = 59;
-constexpr uint32_t kBankTable = 0x802CBEC0;
+constexpr Addr kCreateWindow{0x80024E04, 0x8002719C}, kSetMessage{0x80024CFC, 0x80026FF8}, kCloseWindow{0x80024CE8, 0x80026FE4};
+constexpr Addr kUpdateWindows{0x80024698, 0x80026988}, kPlaySound{0x800035EC, 0x800035EC};
+constexpr Addr kWindows{0x802CC050, 0x8037C030}, kWindowSize{0x2FC, 0x340};
+constexpr uint32_t kWindowCount = 59;
+constexpr Addr kWindowState{618, 682}, kWindowLines{754, 818};  // fields of a window (bytes)
+constexpr Addr kBankTable{0x802CBEC0, 0x8037BEA0};
+// European disc only: the language, 0 English, 1-4 the others; every message index is offset by 1725 x this.
+constexpr uint32_t kLanguage = 0x80389028, kLanguageMessages = 1725;
 // Options screen state (B/U/C data).
-constexpr uint32_t kOptHelpWindow = 0x8044B020;  // Toad's help window
-constexpr uint32_t kOptHelpIndex = 0x804466C0;   // help shown: message 0x6C + this (0x80432BB4)
-constexpr uint32_t kOptAnim = 0x8044CB20, kOptCursor = 0x8044CB28, kOptMode = 0x8044CB88;
+constexpr Addr kOptHelpWindow{0x8044B020, 0x804F2E5C};  // Toad's help window
+constexpr Addr kOptHelpIndex{0x804466C0, 0x804EE440};   // help shown: message kOptHelpText + this (0x80432BB4)
+constexpr Addr kOptHelpText{0x6C, 0x63}, kOptHelpNoCard{0x7E, 0x75}, kOptCard{0x802D7DC4, 0x80389004};
+constexpr Addr kOptAnim{0x8044CB20, 0x804F494C}, kOptCursor{0x8044CB28, 0x804F4954}, kOptMode{0x8044CB88, 0x804F49B4};
 
 constexpr uint32_t kSoundBack = 0, kSoundMove = 1, kSoundConfirm = 2;
 
@@ -389,10 +396,15 @@ bool ensureBank() {
     for (uint32_t k = 0; k < kStrings; k++) guest::wr32(g_mem + 4 * k, stringAddr(k));
   }
   const uint32_t e = kBankTable + kBank * 8;
-  if (guest::rd32(e + 4) != g_mem) {
-    if (guest::rd32(e) != 0) LOG_WARN("native menu: message bank %u was in use (%u messages)", kBank, guest::rd32(e));
-    guest::wr32(e, kStrings);
-    guest::wr32(e + 4, g_mem);
+  // The European GetMessage adds the language's offset to the index in every bank: count and table follow it.
+  const uint32_t first = region::europe() ? guest::rd32(kLanguage) * kLanguageMessages : 0;
+  const uint32_t table = g_mem - 4 * first;
+  static uint32_t s_ours = 0;
+  if (guest::rd32(e + 4) != table) {
+    if (guest::rd32(e) != 0 && guest::rd32(e + 4) != s_ours)
+      LOG_WARN("native menu: message bank %u was in use (%u messages)", kBank, guest::rd32(e));
+    guest::wr32(e, first + kStrings);
+    guest::wr32(e + 4, s_ours = table);
   }
   return true;
 }
@@ -401,9 +413,10 @@ void sound(guest::Ctx& c, uint32_t id) { sched::callGuest(c, kPlaySound, {id, 25
 
 // A window types its text a few characters per frame (state 3, then 4 when done). Ours show it at once: the
 // game's window update runs for that window alone (every other one is at state 0 for those calls) until the
+constexpr Addr kPoolHead{0x802D7F14, 0x803891A8}, kPoolTail{0x802D7F10, 0x803891A4};
 uint32_t textPoolFree() {  // window text node pool: 832 x 92 bytes at 0x8027DFF0, free list head r13 - 0x7B4C
   uint32_t n = 0;
-  for (uint32_t p = guest::rd32(0x802D7F14); p && n < 4000; p = guest::rd32(p)) n++;
+  for (uint32_t p = guest::rd32(kPoolHead); p && n < 4000; p = guest::rd32(p)) n++;
   return n;
 }
 
@@ -412,16 +425,16 @@ void finishTyping(guest::Ctx& c, uint32_t win) {
   uint8_t saved[kWindowCount];
   for (uint32_t k = 0; k < kWindowCount; k++) {
     const uint32_t w = kWindows + k * kWindowSize;
-    saved[k] = guest::rd8(w + 618);
-    if (w != win) guest::wr8(w + 618, 0);
+    saved[k] = guest::rd8(w + kWindowState);
+    if (w != win) guest::wr8(w + kWindowState, 0);
   }
   int n = 0;
   static const bool log = getenv("MGTT_NATIVE_MENU_LOG") != nullptr;
-  for (; n < 2000 && guest::rd8(win + 618) == 3; n++) sched::callGuest(c, kUpdateWindows);
-  if (log) LOG_INFO("native menu: typed window %08X in %d steps, state %u lines %u", win, n, guest::rd8(win + 618), guest::rd8(win + 754));
+  for (; n < 2000 && guest::rd8(win + kWindowState) == 3; n++) sched::callGuest(c, kUpdateWindows);
+  if (log) LOG_INFO("native menu: typed window %08X in %d steps, state %u lines %u", win, n, guest::rd8(win + kWindowState), guest::rd8(win + kWindowLines));
   for (uint32_t k = 0; k < kWindowCount; k++) {
     const uint32_t w = kWindows + k * kWindowSize;
-    if (w != win) guest::wr8(w + 618, saved[k]);
+    if (w != win) guest::wr8(w + kWindowState, saved[k]);
   }
 }
 
@@ -460,14 +473,15 @@ void restoreHelp(guest::Ctx& c) {
   if (g_host != Host::Options) return;
   const uint32_t help = guest::rd32(kOptHelpWindow);
   if (!help) return;
-  const bool special = guest::rd32(kOptCursor) == 4 && guest::rd32(0x802D7DC4) == 2;
-  sched::callGuest(c, kSetMessage, {help, special ? 0x7Eu : 0x6C + guest::rd32(kOptHelpIndex), 0, 20, 0});
+  const bool special = guest::rd32(kOptCursor) == 4 && guest::rd32(kOptCard) == 2;
+  sched::callGuest(c, kSetMessage, {help, special ? (uint32_t)kOptHelpNoCard : kOptHelpText + guest::rd32(kOptHelpIndex), 0, 20, 0});
 }
 
 void showPrompt(guest::Ctx& c) {
   if (g_promptWin || !ensureBank()) return;
-  const uint32_t y = g_host == Host::Pause ? 438 : 98;
-  g_promptWin = sched::callGuest(c, kCreateWindow, {470, y, 200, 20, 1, 3});
+  // The European Options screen has its tiles higher up: the prompt goes between them and Toad's window there.
+  const uint32_t x = g_host == Host::Pause ? 470 : Addr{470, 510}, y = g_host == Host::Pause ? 438 : Addr{98, 326};
+  g_promptWin = sched::callGuest(c, kCreateWindow, {x, y, 200, 20, 1, 3});
   if (!g_promptWin) return;
   putString(2, C_TEXT G_X " Recomp Options");
   setText(c, g_promptWin, kMsgPrompt, 6, 4);
@@ -475,7 +489,8 @@ void showPrompt(guest::Ctx& c) {
 
 // The game's heaps (0x8001A670 alloc: 20-byte entries at 0x8023FA18, a circular free list from +0 with the
 // block size at +12; a thread allocates from the heap 0x8001A5C4 selected for it).
-constexpr uint32_t kHeaps = 0x8023FA18, kHeapSize = 20, kSelectHeap = 0x8001A5C4;
+constexpr Addr kHeaps{0x8023FA18, 0x802B3AF0}, kSelectHeap{0x8001A5C4, 0x8001B5F0};
+constexpr uint32_t kHeapSize = 20;
 uint32_t heapLargestFree(uint32_t id) {
   const uint32_t head = kHeaps + id * kHeapSize;
   uint32_t best = 0, n = 0;
@@ -499,7 +514,8 @@ void open(guest::Ctx& c) {
   if (getenv("MGTT_NATIVE_MENU_LOG")) logHeaps(c);
   if (!ensureBank()) return;
   // The game's window is translucent: an empty one behind the page makes it readable over busy screens.
-  const uint32_t y = g_host == Host::Pause ? 186u : 212u, h = 300;
+  // The European windows shrink their text to fit, and Toad's window starts higher.
+  const uint32_t y = g_host == Host::Pause ? 186u : Addr{212, 188}, h = g_host == Host::Pause ? 300u : Addr{300, 262};
   g_backWin = sched::callGuest(c, kCreateWindow, {320, y, 488, h, 1, 3});
   if (g_backWin) {
     putString(3, "");
@@ -698,7 +714,7 @@ HLE(NativeOptions) {
 HLE(NativePause) {
   const uint32_t help = guest::rd32(c.r[3] + 4), item0 = guest::rd32(c.r[3] + 0x20);
   // The item list is up (not a sub-screen opening or closing): both windows fully shown.
-  hostRan(Host::Pause, help && item0 && guest::rd8(help + 618) == 4 && guest::rd8(item0 + 618) == 4);
+  hostRan(Host::Pause, help && item0 && guest::rd8(help + kWindowState) == 4 && guest::rd8(item0 + kWindowState) == 4);
 }
 
 // Window text is laid out in nodes (92 bytes, about one per character) from a fixed pool of 832 at 0x8027DFF0
@@ -708,7 +724,7 @@ HLE(NativePause) {
 // The pool gets kExtraNodes more from runtime-owned memory; their frees are handled here.
 namespace nativemenu {
 namespace {
-constexpr uint32_t kNodeSize = 92, kExtraNodes = 256, kPoolHead = 0x802D7F14, kPoolTail = 0x802D7F10;
+constexpr uint32_t kNodeSize = 92, kExtraNodes = 256;
 uint32_t g_extraNodes = 0;
 bool isExtraNode(uint32_t n) { return g_extraNodes && n >= g_extraNodes && n < g_extraNodes + kExtraNodes * kNodeSize; }
 void pushNode(uint32_t n) {
@@ -730,7 +746,7 @@ HLE(TextPoolInit) {
 HLE(TextNodeFree) {
   const uint32_t n = c.r[3];
   if (!isExtraNode(n)) return;
-  if (const uint32_t sub = guest::rd32(n + 44)) sched::callGuest(c, 0x800227D0, {sub});
+  if (const uint32_t sub = guest::rd32(n + 44)) sched::callGuest(c, Addr{0x800227D0, 0x80024C18}, {sub});
   pushNode(n);
   c.r[0] = 1;
 }
@@ -739,7 +755,7 @@ HLE(TextNodeFree) {
 // buffer from heap 3 (0x80023FD4) and waits forever when none fits. In a match heap 3 has room for only about
 // 270, less than a page of ours: those buffers come from heap 0 then (MemFree finds a block's heap itself).
 HLE(TextBufferAlloc) {
-  if (c.r[3] == 3 && c.r[4] == 288 && c.lr == 0x80023FD8 && heapLargestFree(3) < 0x200) c.r[3] = 0;
+  if (c.r[3] == 3 && c.r[4] == Addr{288, 384} && c.lr == Addr{0x80023FD8, 0x800262C0} && heapLargestFree(3) < 0x200) c.r[3] = 0;
 }
 
 // Pre-hook of the game's frame function (0x80018ED0: pads, windows, retrace; every loop calls it once per

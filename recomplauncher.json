@@ -7,11 +7,14 @@
     {
       "id": "game",
       "role": "game",
-      "label": "Your copy of Mario Golf: Toadstool Tour for GameCube (USA, GFTE01): its disc image (.iso, .rvz, .gcm, .wia, .ciso, .gcz).",
+      "label": "Your copy of Mario Golf: Toadstool Tour for GameCube (USA, GFTE01, or Europe, GFTP01): its disc image (.iso, .rvz, .gcm, .wia, .ciso, .gcz).",
       "help": "The first start turns the game's code into PC code (a few minutes, once). Everything it needs comes with the game; nothing of the game is downloaded.",
       "formats": [{ "type": "file", "extensions": ["iso", "rvz", "gcm", "wia", "ciso", "gcz", "nfs"] }],
-      "check": { "ids": ["GFTE01"] },
-      "dumps": [{ "name": "USA", "size": 1459978240, "crc32": "38a86294" }]
+      "check": { "ids": ["GFTE01", "GFTP01"] },
+      "dumps": [
+        { "name": "USA", "size": 1459978240, "crc32": "38a86294" },
+        { "name": "Europe (En, Fr, De, Es, It)", "size": 1459978240, "crc32": "126a6db1" }
+      ]
     }
   ],
   "start": { "program": ["ToadstoolReTour.exe", "ToadstoolReTour"], "args": ["--disc", "{input:game}"] },
@@ -28,7 +31,7 @@
       "file": [{ "path": "{data}/settings.ini" }]
     }
   ],
-  "saves": ["{data}/USA", "{data}/settings.ini"],
+  "saves": ["{data}/USA", "{data}/EUR", "{data}/settings.ini"],
   "folders": {
     "logs": [{ "path": "{data}/module_build" }],
     "mods": [{ "path": "{data}/Textures" }],

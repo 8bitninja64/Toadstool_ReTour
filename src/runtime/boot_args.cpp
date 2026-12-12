@@ -7,6 +7,7 @@
 #include "log.h"
 #include "memory.h"
 #include "module_loader.h"
+#include "region.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -57,29 +58,35 @@ static std::filesystem::path exeDirPath() {
 }
 
 #ifdef _WIN32
-static const char* kModuleName = "mgtt_game.dll";
+static const char* kModuleNames[] = {"mgtt_game.dll", "mgtt_game_eu.dll"};
 static const char* kModuleTool = "tools/make_module.ps1";
 #else
-static const char* kModuleName = "mgtt_game.so";
+static const char* kModuleNames[] = {"mgtt_game.so", "mgtt_game_eu.so"};
 static const char* kModuleTool = "tools/make_module.sh";
 #endif
+
+// Each region has its own module and its own folder of recompiler configuration, so switching between two discs
+// compiles each of them once.
+static std::string moduleName() { return kModuleNames[region::europe()]; }
+static std::string configDir() { return region::europe() ? "config/eu/" : "config/"; }
 
 // What a module built on this machine is built with: the recompiler, its configuration and the
 // module-side runtime sources the package carries next to the executable. A module compiled by an
 // earlier release (same disc, same ABI number) would otherwise keep loading after an update that
 // changed any of them. "" when they are not there (a development build: no check).
 static std::string buildInputsStamp() {
-  const char* inputs[] = {"tools/recomp/analyze.py", "tools/recomp/recomp.py", "tools/recomp/dol.py",
-                          "tools/recomp/ppc.py",     "tools/gcdisc.py",        "config/hooks.txt",
-                          "tools/recomp/mgmodule.py", "config/overlays.txt",   "config/code_ranges.txt",
-                          "config/sdk_symbols.txt",  "config/symbols.txt",     "src/runtime/ctx.h",
+  const std::string cfg = configDir();
+  const std::string inputs[] = {"tools/recomp/analyze.py", "tools/recomp/recomp.py", "tools/recomp/dol.py",
+                          "tools/recomp/ppc.py",     "tools/gcdisc.py",        cfg + "hooks.txt",
+                          "tools/recomp/mgmodule.py", cfg + "overlays.txt",   cfg + "code_ranges.txt",
+                          cfg + "sdk_symbols.txt",  cfg + "symbols.txt",     "src/runtime/ctx.h",
                           "src/runtime/func_table.h", "src/runtime/module_abi.h", "src/runtime/module_rt.cpp",
 #ifndef _WIN32
                           "tools/compile_module.py",
 #endif
                           kModuleTool};
   std::string all;
-  for (const char* name : inputs) {
+  for (const std::string& name : inputs) {
     std::ifstream in(exeDirPath() / name, std::ios::binary);
     if (!in) return {};
     all += name;
@@ -92,7 +99,7 @@ static std::string buildInputsStamp() {
 // The code modules (overlays) the recompiler translates besides main.dol (config/overlays.txt: one disc
 // path per line, e.g. "C/L/V fixed"), copied from the disc to <dir>/files/<path>.
 static bool writeOverlayFiles(const std::string& dir, std::string* error) {
-  std::ifstream list(exeDirPath() / "config" / "overlays.txt");
+  std::ifstream list(exeDirPath() / (configDir() + "overlays.txt"));
   if (!list) return true;  // a development build without the package layout: nothing to copy
   std::string line;
   while (std::getline(list, line)) {
@@ -169,11 +176,11 @@ bool bootFromArgs(int argc, char** argv, BootOptions* opts) {
                                        : "Cannot open the disc image '" + discPath + "'.";
     LOG_ERROR("%s (use --disc <path>)", msg.c_str());
     if (opts && opts->showError)
-      opts->showError(msg + "\n\nPlease provide your own Mario Golf: Toadstool Tour (USA) GameCube disc image (.iso or .rvz).");
+      opts->showError(msg + "\n\nPlease provide your own Mario Golf: Toadstool Tour (USA or Europe) GameCube disc image (.iso or .rvz).");
     return false;
   }
-  if (g_disc.gameId() != "GFTE01") {
-    std::string msg = "'" + discPath + "' is not Mario Golf: Toadstool Tour (USA) (game ID " + g_disc.gameId() + ", expected GFTE01).";
+  if (!region::select(g_disc.gameId())) {
+    std::string msg = "'" + discPath + "' " + region::wrongDisc(g_disc.gameId());
     LOG_ERROR("%s", msg.c_str());
     if (opts && opts->showError) opts->showError(msg);
     return false;
@@ -221,7 +228,7 @@ bool bootFromArgs(int argc, char** argv, BootOptions* opts) {
     return false;
   };
   std::string primary = opts && !opts->modulePath.empty() ? opts->modulePath : defaultModulePath();
-  std::string built = opts && !opts->userDir.empty() ? opts->userDir + "/" + kModuleName : std::string();
+  std::string built = opts && !opts->userDir.empty() ? opts->userDir + "/" + moduleName() : std::string();
   // The module built into the user directory counts only if this release's build inputs made it.
   const std::string stamp = buildInputsStamp();
   bool builtCurrent = !built.empty() && (stamp.empty() || readSmallFile(built + ".stamp") == stamp);

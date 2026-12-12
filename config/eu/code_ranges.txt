@@ -1,0 +1,2 @@
+# Code ranges in main.dol (GFTP01 rev 0), from __init_data's _rom_copy_info table at 0x80003478 (see ../code_ranges.txt).
+0x80003100 0x800BD980

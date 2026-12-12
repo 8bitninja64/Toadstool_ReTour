@@ -828,7 +828,8 @@ def overlay_check_words(img, count=8):
 
 
 def load_overlays(path, files_dir):
-    """config/overlays.txt: '<path letters> <fixed|reloc>' per code module (e.g. 'C/L/V fixed')."""
+    """config/overlays.txt: '<path letters> <fixed|reloc> [link base] [tag]' per code module (e.g. 'C/L/V fixed').
+    The tag names the module's functions, hooks and log lines; default: the path's letters."""
     import mgmodule
     out = []
     for line in open(path, encoding='utf-8'):
@@ -836,9 +837,10 @@ def load_overlays(path, files_dir):
         if len(line) < 2:
             continue
         rel_path, kind = line[0], line[1]
-        tag = rel_path.replace('/', '')
+        base = int(line[2], 16) if len(line) > 2 else mgmodule.FIXED_BASE
+        tag = line[3] if len(line) > 3 else rel_path.replace('/', '')
         data = open(os.path.join(files_dir, *rel_path.split('/')), 'rb').read()
-        img = mgmodule.ModuleImage(tag, mgmodule.id_for_path(rel_path), data, fixed=(kind == 'fixed'))
+        img = mgmodule.ModuleImage(tag, mgmodule.id_for_path(rel_path), data, fixed=(kind == 'fixed'), base=base)
         out.append(img)
     return out
 
@@ -912,6 +914,8 @@ def main():
     symbols = load_symbols(sys.argv[3])
     hooks = load_hooks(sys.argv[4])
     outdir = sys.argv[5]
+    import mgmodule
+    mgmodule.use_small_data(*dol.small_data())
     images = load_overlays(sys.argv[6], sys.argv[7]) if len(sys.argv) > 7 else []
     # 'TAG:' before the address ('?BUC:0x8043235C = X') hooks a function of that code module, not main.dol.
     def module_of(h):

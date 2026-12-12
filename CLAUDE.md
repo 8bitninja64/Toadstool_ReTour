@@ -276,7 +276,11 @@ tools/sdkid/layout.py LO HI; tools/sdkid/explore.py START END. Runs are nondeter
 - Mouse cursor (issue 2): main_window initCursorAutoHide registers an Aurora input layer above ImGui with
   PointerMode::AutoHide. MGTT_CURSOR_LOG=1 logs shown/hidden; test by posting WM_MOUSEMOVE, not with the real mouse.
 - Languages (issue 3): the USA disc has English only (2193 messages in main.dol, plus Japanese leftovers; no accented
-  letters in any text). The PAL disc GFTP01 has En/Fr/De/Es/It; it is another executable (hooks and addresses differ).
+  letters in any text). The PAL disc GFTP01 has En/Fr/De/Es/It and is supported next to it (docs/EUROPE.md).
+- European disc (2026-12-12): config/eu + module mgtt_game_eu; region::Addr{usa, eur} (src/runtime/region.h) holds both
+  addresses. ANY new game address or struct offset needs both: `python -I tools/port/lookup.py build/portmap_eu.json
+  [TAG:]ADDR` (map made by tools/port/portmap.py). A new hook goes into config/hooks.txt, then port_config.py rewrites
+  config/eu. Test: scripted_run.ps1 -Disc "<Europe>.rvz" with MGTT_MODULE=build\eu\mgtt_game.dll.
 
 ## Status (2026-12-02)
 Intro movies, title, save create/load, menus, tournament, gameplay on hole 1 (Windows; Linux reaches gameplay

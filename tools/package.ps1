@@ -21,11 +21,13 @@ function Put($src, $dst) {
 
 Put "$bin/ToadstoolReTour.exe" "ToadstoolReTour.exe"
 Put "assets/initial_pipeline_cache.db" "initial_pipeline_cache.db"  # shaders built before play
-Get-ChildItem "$bin/*.dll" | Where-Object { $_.Name -ne "mgtt_game.dll" } | ForEach-Object { Put $_.FullName $_.Name }
+Get-ChildItem "$bin/*.dll" | Where-Object { $_.Name -notlike "mgtt_game*.dll" } | ForEach-Object { Put $_.FullName $_.Name }
 foreach ($f in "tools/make_module.ps1", "tools/vsenv.ps1", "tools/compile_module.py", "tools/gcdisc.py",
                "tools/recomp/analyze.py", "tools/recomp/dol.py", "tools/recomp/ppc.py", "tools/recomp/recomp.py",
                "tools/recomp/mgmodule.py", "config/overlays.txt", "config/code_ranges.txt",
                "config/hooks.txt", "config/sdk_symbols.txt", "config/symbols.txt",
+               "config/eu/overlays.txt", "config/eu/code_ranges.txt", "config/eu/hooks.txt",
+               "config/eu/sdk_symbols.txt", "config/eu/symbols.txt",
                "src/runtime/ctx.h", "src/runtime/func_table.h", "src/runtime/module_abi.h", "src/runtime/module_rt.cpp",
                "README.md", "recomplauncher.json") {
   Put $f $f
@@ -50,7 +52,7 @@ if (-not $NoBundle) {
   if ($LASTEXITCODE) { throw "bundling the first start's tools failed" }
 }
 # Nothing translated from the game may be in the package.
-$bad = Get-ChildItem -Recurse $Out | Where-Object { $_.Name -match '^(mgtt_game\.dll|recomp_\d+\.cpp|main\.dol)$' -or $_.Extension -in ".iso", ".rvz" }
+$bad = Get-ChildItem -Recurse $Out | Where-Object { $_.Name -match '^(mgtt_game.*\.dll|recomp_\d+\.cpp|main\.dol)$' -or $_.Extension -in ".iso", ".rvz" }
 if ($bad) { throw "game data in the package: $($bad.FullName -join ', ')" }
 Write-Host "packaged $Out ($([math]::Round((Get-ChildItem -Recurse $Out | Measure-Object Length -Sum).Sum / 1MB)) MB)"
 if ($Zip) {
